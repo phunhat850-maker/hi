@@ -750,6 +750,34 @@
         renderCards();
         showToast('Đã đặt lại tiến độ học.');
       });
+      async function ghiNhanLuotTruyCap(webhookUrl) {
+  try {
+    const ipRes = await fetch('https://api.ipify.org?format=json');
+    const ipData = await ipRes.json();
+
+    const payload = {
+      ip: ipData.ip,
+      userAgent: navigator.userAgent,
+      page: location.href,
+      time: new Date().toISOString()
+    };
+
+    if (webhookUrl) {
+      await fetch(webhookUrl, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+    }
+    return payload;
+  } catch (err) {
+    console.error('Khong lay duoc IP:', err);
+  }
+}
+
+// Gọi khi trang tải xong (thay link bên dưới bằng Web App URL của bạn nếu muốn lưu)
+ghiNhanLuotTruyCap('https://script.google.com/macros/s/AKfycbzsGtCbB9WqikpJmBUK9tAPZtw68r49IcdbuDytUAFpS_Z-eA9sMlsLPzAORhUB9N8/exec');
     });
   </script>
 </body>
