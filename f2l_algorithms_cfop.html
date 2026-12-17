@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>F2L Algorithms (CFOP) - Tra cứu công thức Rubik 3x3</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            surface: '#0f172a',
+            card: '#1e293b',
+            cardHover: '#263349',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Custom scrollbar for dark theme */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    /* Hide scrollbar for filter pills on mobile */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    /* Subtle toast animation */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translate(-50%, 10px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+    .toast-anim { animation: fadeUp 0.2s ease-out forwards; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans min-h-screen flex flex-col selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- Sticky Header -->
+  <header class="sticky top-0 z-30 bg-slate-950/85 backdrop-blur-md border-b border-slate-800/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <!-- Brand / Title -->
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <!-- Simple Cube SVG Logo -->
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-900/30 shrink-0">
+              <svg class="w-6 h-6 text-slate-950" viewBox="0 0 24 24" fill="currentColor">
+                <rect x="3" y="3" width="5" height="5" rx="1"/>
+                <rect x="9.5" y="3" width="5" height="5" rx="1" fill-opacity="0.7"/>
+                <rect x="16" y="3" width="5" height="5" rx="1"/>
+                <rect x="3" y="9.5" width="5" height="5" rx="1" fill-opacity="0.7"/>
+                <rect x="9.5" y="9.5" width="5" height="5" rx="1"/>
+                <rect x="16" y="9.5" width="5" height="5" rx="1" fill-opacity="0.7"/>
+                <rect x="3" y="16" width="5" height="5" rx="1"/>
+                <rect x="9.5" y="16" width="5" height="5" rx="1" fill-opacity="0.7"/>
+                <rect x="16" y="16" width="5" height="5" rx="1"/>
+              </svg>
+            </div>
+            <div>
+              <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white leading-tight">F2L Algorithms <span class="text-emerald-400 font-semibold">(CFOP)</span></h1>
+              <p class="text-xs text-slate-400">Tra cứu nhanh 24 trường hợp cốt lõi • Slot trước-phải (FR)</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Search Input -->
+        <div class="relative w-full md:w-80">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z"/>
+          </svg>
+          <input
+            id="searchInput"
+            type="text"
+            placeholder="Tìm F2L 1, 24, nhóm, hoặc R U R'..."
+            class="w-full pl-10 pr-4 py-2.5 bg-slate-900 border border-slate-700/80 rounded-xl text-sm text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 transition"
+          />
+        </div>
+      </div>
+
+      <!-- Progress Bar & Reset -->
+      <div class="mt-4 flex flex-col sm:flex-row sm:items-center gap-3">
+        <div class="flex-1 flex items-center gap-3">
+          <span class="text-xs font-medium text-slate-300 whitespace-nowrap">Tiến độ đã thuộc:</span>
+          <div class="flex-1 h-2 bg-slate-800 rounded-full overflow-hidden">
+            <div id="progressBar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-400 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+          <span id="progressText" class="text-xs font-mono font-bold text-emerald-400 whitespace-nowrap">0 / 24 (0%)</span>
+        </div>
+        <button id="resetProgressBtn" class="self-start sm:self-auto text-xs text-slate-400 hover:text-rose-400 transition underline underline-offset-2">
+          Đặt lại tiến độ
+        </button>
+      </div>
+
+      <!-- Filter Tabs / Pills -->
+      <div id="filterContainer" class="mt-4 flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+        <!-- Pills injected by JS -->
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <!-- Result Count -->
+    <div class="flex items-center justify-between mb-4">
+      <p id="resultCount" class="text-sm text-slate-400">Hiển thị 24 công thức</p>
+      <div class="flex items-center gap-2 text-xs text-slate-400">
+        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-white border border-slate-400"></span>Trắng</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500"></span>Xanh lá (F)</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-rose-500"></span>Đỏ (R)</span>
+      </div>
+    </div>
+
+    <!-- Cards Grid -->
+    <div id="cardsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+      <!-- Cards injected by JS -->
+    </div>
+
+    <!-- Empty State -->
+    <div id="emptyState" class="hidden flex-col items-center justify-center py-20 text-center">
+      <div class="w-16 h-16 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-center mb-4 text-slate-500">
+        <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/>
+        </svg>
+      </div>
+      <h3 class="text-base font-semibold text-slate-200">Không tìm thấy công thức phù hợp</h3>
+      <p class="text-sm text-slate-400 mt-1">Hãy thử tìm bằng số (ví dụ: 1, 14, 24) hoặc đổi nhóm lọc.</p>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-800/80 py-6 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <p>Ký hiệu chuẩn Rubik 3x3: Mặt trước (F) = Xanh lá, Mặt phải (R) = Đỏ, Mặt đáy (D) = Trắng.</p>
+      <p>Dữ liệu "Đã thuộc" được lưu tự động trên trình duyệt của bạn.</p>
+    </div>
+  </footer>
+
+  <!-- Toast Notification (Never use alert) -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 hidden items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-semibold text-sm shadow-xl shadow-emerald-950/50 toast-anim">
+    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+    </svg>
+    <span id="toastMessage">Đã copy công thức!</span>
+  </div>
+
+  <script>
+    /**
+     * Dữ liệu 24 trường hợp F2L cốt lõi nhất (CFOP)
+     * Các nhóm (categories):
+     * - basic: Cơ bản (Basic Inserts)
+     * - u-layer: Góc & cạnh đều ở tầng U (U-Layer)
+     * - corner-slot: Góc đã ở slot (Corner in Slot)
+     * - edge-slot: Cạnh đã ở slot (Edge in Slot)
+     * - both-slot: Cả hai đã ở slot (Both in Slot)
+     *
+     * visual: mô tả đơn giản cho bộ vẽ SVG minh họa (góc & cạnh ở góc nhìn tầng U + mặt F + mặt R)
+     */
+    const CATEGORIES = [
+      { id: 'all', label: 'Tất cả' },
+      { id: 'basic', label: 'Cơ bản (Basic Inserts)' },
+      { id: 'u-layer', label: 'Góc & cạnh ở tầng U' },
+      { id: 'corner-slot', label: 'Góc đã ở slot' },
+      { id: 'edge-slot', label: 'Cạnh đã ở slot' },
+      { id: 'both-slot', label: 'Cả hai đã ở slot' }
+    ];
+
+    const F2L_CASES = [
+      // --- 1. BASIC INSERTS (4 trường hợp) ---
+      {
+        id: 1,
+        group: 'basic',
+        groupLabel: 'Cơ bản',
+        title: 'Chèn phải cơ bản (Right Insert)',
+        alg: "U R U' R'",
+        setup: "R U R' U'",
+        tip: 'Trường hợp dễ nhất. Đưa cặp góc-cạnh sang phải rồi hạ R để lắp vào slot FR.',
+        visual: { cPos: 'UFR-R', cCol: 'R', ePos: 'UB-F', eCol: 'F' }
+      },
+      {
+        id: 2,
+        group: 'basic',
+        groupLabel: 'Cơ bản',
+        title: 'Chèn trái cơ bản (Left Insert)',
+        alg: "U' F' U F",
+        setup: "F' U' F U",
+        tip: 'Có thể dùng y U\' L\' U L nếu thuận tay trái hơn, hoặc giữ nguyên mặt trước dùng F\' U F.',
+        visual: { cPos: 'UFR-F', cCol: 'F', ePos: 'UL-R', eCol: 'R' }
+      },
+      {
+        id: 3,
+        group: 'basic',
+        groupLabel: 'Cơ bản',
+        title: 'Gặp mặt phải (Split Right)',
+        alg: "F' U' F",
+        setup: "F' U F",
+        tip: 'Góc và cạnh ghép sẵn trên đường chéo. Chỉ cần 3 move cực nhanh để đưa thẳng vào FR.',
+        visual: { cPos: 'UFR-F', cCol: 'F', ePos: 'UF-F', eCol: 'F' }
+      },
+      {
+        id: 4,
+        group: 'basic',
+        groupLabel: 'Cơ bản',
+        title: 'Gặp mặt trước (Split Front)',
+        alg: "R U R'",
+        setup: "R U' R'",
+        tip: 'Tương tự F2L #3 nhưng ở mặt phải. Dùng ngón trỏ phải kéo U mượt để tối ưu tốc độ.',
+        visual: { cPos: 'UFR-R', cCol: 'R', ePos: 'UR-R', eCol: 'R' }
+      },
+
+      // --- 2. GÓC & CẠNH ĐỀU Ở TẦNG U (8 trường hợp) ---
+      {
+        id: 5,
+        group: 'u-layer',
+        groupLabel: 'Tầng U',
+        title: 'Cùng màu trên mặt U (Tách phải)',
+        alg: "U' R U R' U2 R U' R'",
+        setup: "R U R' U2 R U' R' U",
+        tip: 'Nhìn thấy 2 màu trên đỉnh giống nhau thì phải tách ra rồi mới ghép lại (không xoay cube).',
+        visual: { cPos: 'UFR-R', cCol: 'F', ePos: 'UB-F', eCol: 'F' }
+      },
+      {
+        id: 6,
+        group: 'u-layer',
+        groupLabel: 'Tầng U',
+        title: 'Cùng màu trên mặt U (Tách trái)',
+        alg: "U' F' U F U2 F' U F",
+        setup: "F' U' F U2 F' U' F U",
+        tip: 'Đối xứng của F2L #5. Nếu ngại dùng F, có thể xoay y\' và giải bằng R/U.',
+        visual: { cPos: 'UFR-F', cCol: 'R', ePos: 'UL-R', eCol: 'R' }
+      },
+      {
+        id: 7,
+        group: 'u-layer',
+        groupLabel: 'Tầng U',
+        title: 'Trắng hướng lên (Cạnh phải)',
+        alg: "R U2 R' U' R U R'",
+        setup: "R U' R' U R U2 R'",
+        tip: 'Đặt cạnh sao cho màu bên hông trùng tâm mặt F, sau đó kéo góc xuống giấu và xoay U2.',
+        visual: { cPos: 'UFR-U', cCol: 'U', ePos: 'UR-F', eCol: 'F' }
+      },
+      {
+        id: 8,
+        group: 'u-layer',
+        groupLabel: 'Tầng U',
+        title: 'Trắng hướng lên (Cạnh trước)',
+        alg: "F' U2 F U F' U' F",
+        setup: "F' U F U' F' U2 F",
+        tip: 'Giống F2L #7 nhưng đối xứng qua đường chéo. Cố gắng fingertrick ngón trỏ cho F\'.',
+        visual: { cPos: 'UFR-U', cCol: 'U', ePos: 'UF-R', eCol: 'R' }
+      },
+      {
+        id: 9,
+        group: 'u-layer',
+        groupLabel: 'Tầng U',
+        title: 'Trắng hướng lên (Khác vị trí gần)',
+        alg: "U R U2 R' U R U' R'",
+        setup: "R U R' U' R U2 R' U'",
+        tip: 'Rất phổ biến trong thực chiến. Thực hiện liền mạch từ U R U2 R\' vào R U\' R\'.',
+        visual: { cPos: 'UFR-U', cCol: 'U', ePos: 'UB-F', eCol: 'F' }
+      },
+      {
+        id: 10,
+        group: 'u-layer',
+        groupLabel: 'Tầng U',
+        title: 'Ghép sai mặt (Sai màu cạnh)',
+        alg: "U' R U' R' U R U R'",
+        setup: "R U' R' U' R U R' U",
+        tip: 'Khi góc và cạnh đứng cạnh nhau nhưng lệch màu, mở R rồi chỉnh cạnh sang đúng mặt.',
+        visual: { cPos: 'UFR-R', cCol: 'F', ePos: 'UR-R', eCol: 'R' }
+      },
+      {
+        id: 11,
+        group: 'u-layer',
+        groupLabel: 'Tầng U',
+        title: 'Khác màu trên đỉnh (Cách nhau)',
+        alg: "U R U' R' U' F' U F",
+        setup: "F' U' F U R U R' U'",
+        tip: 'Tạo cặp ở phía sau rồi đưa vào slot FR bằng F\' U F gọn gàng.',
+        visual: { cPos: 'UFR-R', cCol: 'F', ePos: 'UL-R', eCol: 'R' }
+      },
+      {
+        id: 12,
+        group: 'u-layer',
+        groupLabel: 'Tầng U',
+        title: 'Cạnh kề góc (Màu trắng trước)',
+        alg: "U' F' U' F U' R U R'",
+        setup: "R U' R' U F' U F U",
+        tip: 'Nhận diện nhanh: màu trên đỉnh của góc và cạnh khác nhau, cạnh nằm ngay sát góc.',
+        visual: { cPos: 'UFR-F', cCol: 'R', ePos: 'UF-F', eCol: 'F' }
+      },
+
+      // --- 3. GÓC ĐÃ Ở SLOT (4 trường hợp) ---
+      {
+        id: 13,
+        group: 'corner-slot',
+        groupLabel: 'Góc ở slot',
+        title: 'Góc đúng hướng (Cạnh mặt F)',
+        alg: "U R U' R' U' F' U F",
+        setup: "F' U' F U R U R' U'",
+        tip: 'Nếu góc đã nằm đúng ở DFR, công thức này chính là Sexy-Sledge ngược để nhét cạnh.',
+        visual: { cPos: 'DFR-D', cCol: 'D', ePos: 'UF-F', eCol: 'F' }
+      },
+      {
+        id: 14,
+        group: 'corner-slot',
+        groupLabel: 'Góc ở slot',
+        title: 'Góc đúng hướng (Cạnh mặt R)',
+        alg: "U' F' U F U R U' R'",
+        setup: "R U R' U' F' U' F U",
+        tip: 'Đối xứng của F2L #13. Nhớ màu cạnh trước mặt khớp với tâm nào thì đẩy sang hướng đó.',
+        visual: { cPos: 'DFR-D', cCol: 'D', ePos: 'UR-R', eCol: 'R' }
+      },
+      {
+        id: 15,
+        group: 'corner-slot',
+        groupLabel: 'Góc ở slot',
+        title: 'Góc lệch phải (Cạnh trên U)',
+        alg: "R U' R' U R U' R'",
+        setup: "R U R' U' R U R'",
+        tip: 'Góc trắng quay mặt phải. Đưa cạnh vào cùng màu rồi lặp lại R U\' R\' cực mượt.',
+        visual: { cPos: 'DFR-R', cCol: 'R', ePos: 'UF-F', eCol: 'F' }
+      },
+      {
+        id: 16,
+        group: 'corner-slot',
+        groupLabel: 'Góc ở slot',
+        title: 'Góc lệch trước (Cạnh trên U)',
+        alg: "F' U F U' F' U F",
+        setup: "F' U' F U F' U' F",
+        tip: 'Góc trắng quay mặt trước. Có thể dùng xoay y\' R\' U R U\' R\' U R nếu thích thuận phải.',
+        visual: { cPos: 'DFR-F', cCol: 'F', ePos: 'UR-R', eCol: 'R' }
+      },
+
+      // --- 4. CẠNH ĐÃ Ở SLOT (4 trường hợp) ---
+      {
+        id: 17,
+        group: 'edge-slot',
+        groupLabel: 'Cạnh ở slot',
+        title: 'Cạnh đúng slot (Trắng hướng lên)',
+        alg: "R U R' U' R U R' U' R U R'",
+        setup: "R U' R' U R U' R' U R U' R'",
+        tip: '3 lần Sexy Move (R U R\' U\') liên tiếp. Rất dễ nhớ và tốc độ cực cao!',
+        visual: { cPos: 'UFR-U', cCol: 'U', ePos: 'FR-OK', eCol: 'OK' }
+      },
+      {
+        id: 18,
+        group: 'edge-slot',
+        groupLabel: 'Cạnh ở slot',
+        title: 'Cạnh đúng slot (Trắng mặt phải)',
+        alg: "U' R U' R' U R U R'",
+        setup: "R U' R' U' R U R' U",
+        tip: 'Cạnh đã nằm gọn đúng màu. Chỉ cần đẩy góc lên và ghép lại bằng 8 move.',
+        visual: { cPos: 'UFR-R', cCol: 'R', ePos: 'FR-OK', eCol: 'OK' }
+      },
+      {
+        id: 19,
+        group: 'edge-slot',
+        groupLabel: 'Cạnh ở slot',
+        title: 'Cạnh đúng slot (Trắng mặt trước)',
+        alg: "U F' U F U' F' U' F",
+        setup: "F' U F U F' U' F U'",
+        tip: 'Phiên bản đối xứng của F2L #18 cho góc trắng quay mặt trước.',
+        visual: { cPos: 'UFR-F', cCol: 'F', ePos: 'FR-OK', eCol: 'OK' }
+      },
+      {
+        id: 20,
+        group: 'edge-slot',
+        groupLabel: 'Cạnh ở slot',
+        title: 'Cạnh bị lật ngược (Trắng lên)',
+        alg: "R U' R' U F' U F",
+        setup: "F' U' F U' R U R'",
+        tip: 'Thay vì rút cạnh ra rồi giải lại, công thức này vừa lật cạnh vừa ghép góc luôn.',
+        visual: { cPos: 'UFR-U', cCol: 'U', ePos: 'FR-FLIP', eCol: 'FLIP' }
+      },
+
+      // --- 5. CẢ HAI ĐÃ Ở SLOT (4 trường hợp) ---
+      {
+        id: 21,
+        group: 'both-slot',
+        groupLabel: 'Cả hai ở slot',
+        title: 'Góc đúng, cạnh bị lật ngược',
+        alg: "R U' R' U' R U2 R' U' R U R'",
+        setup: "R U' R' U R U2 R' U R U R'",
+        tip: 'Rút cặp ra bằng R U\' R\', chỉnh góc rồi chèn lại. Không cần xoay cube y/y\'.',
+        visual: { cPos: 'DFR-D', cCol: 'D', ePos: 'FR-FLIP', eCol: 'FLIP' }
+      },
+      {
+        id: 22,
+        group: 'both-slot',
+        groupLabel: 'Cả hai ở slot',
+        title: 'Cạnh đúng, góc xoắn phải',
+        alg: "R U' R' U R U2 R' U R U' R'",
+        setup: "R U R' U' R U2 R' U' R U R'",
+        tip: 'Chỉ dùng R và U nên rất nhanh khi fingertrick bằng tay phải.',
+        visual: { cPos: 'DFR-R', cCol: 'R', ePos: 'FR-OK', eCol: 'OK' }
+      },
+      {
+        id: 23,
+        group: 'both-slot',
+        groupLabel: 'Cả hai ở slot',
+        title: 'Cạnh đúng, góc xoắn trước',
+        alg: "R U R' U' R U' R' U2 F' U' F",
+        setup: "F' U F U2 R U R' U R U' R'",
+        tip: 'Kết thúc bằng F\' U\' F ở mặt trước rất thuận tay sau chuỗi R/U.',
+        visual: { cPos: 'DFR-F', cCol: 'F', ePos: 'FR-OK', eCol: 'OK' }
+      },
+      {
+        id: 24,
+        group: 'both-slot',
+        groupLabel: 'Cả hai ở slot',
+        title: 'Góc xoắn phải, cạnh lật ngược',
+        alg: "R U R' U' R U R' U' F' U' F",
+        setup: "F' U F U R U' R' U R U' R'",
+        tip: 'Hai lần Sexy Move mở đầu để tách cặp và lật lại cạnh trong tích tắc.',
+        visual: { cPos: 'DFR-R', cCol: 'R', ePos: 'FR-FLIP', eCol: 'FLIP' }
+      }
+    ];
+
+    const STORAGE_KEY = 'f2l_cfop_learned_ids_v1';
+    let learnedIds = new Set();
+    let activeCategory = 'all';
+    let searchQuery = '';
+
+    // Load saved progress from localStorage
+    function loadProgress() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const arr = JSON.parse(saved);
+          if (Array.isArray(arr)) learnedIds = new Set(arr);
+        }
+      } catch (e) {
+        console.warn('Không thể đọc localStorage:', e);
+      }
+    }
+
+    // Save progress to localStorage
+    function saveProgress() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify([...learnedIds]));
+      } catch (e) {
+        console.warn('Không thể lưu localStorage:', e);
+      }
+      updateProgressUI();
+    }
+
+    // Update Progress Bar
+    function updateProgressUI() {
+      const total = F2L_CASES.length;
+      const done = learnedIds.size;
+      const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+      document.getElementById('progressBar').style.width = `${pct}%`;
+      document.getElementById('progressText').textContent = `${done} / ${total} (${pct}%)`;
+    }
+
+    // Generate clean isometric-like mini SVG representing F2L FR slot
+    function generateCubeSVG(visual) {
+      const cPos = visual.cPos;
+      const ePos = visual.ePos;
+
+      // Default muted colors
+      const darkCell = '#334155';
+      const white = '#f8fafc';
+      const green = '#10b981'; // Front (F)
+      const red = '#f43f5e';   // Right (R)
+      const amber = '#f59e0b'; // Flip highlight
+
+      // Highlight corner sticker based on position
+      let ufrTop = darkCell, ufrFront = darkCell, ufrRight = darkCell;
+      let dfrFront = darkCell, dfrRight = darkCell;
+
+      if (cPos === 'UFR-U') { ufrTop = white; ufrFront = green; ufrRight = red; }
+      else if (cPos === 'UFR-F') { ufrFront = white; ufrTop = green; ufrRight = red; }
+      else if (cPos === 'UFR-R') { ufrRight = white; ufrTop = red; ufrFront = green; }
+      else if (cPos === 'DFR-D') { dfrFront = green; dfrRight = red; }
+      else if (cPos === 'DFR-F') { dfrFront = white; dfrRight = red; }
+      else if (cPos === 'DFR-R') { dfrRight = white; dfrFront = green; }
+
+      // Highlight edge sticker based on position
+      let ufTop = darkCell, urTop = darkCell, ubTop = darkCell, ulTop = darkCell;
+      let frFront = darkCell, frRight = darkCell;
+
+      if (ePos === 'UF-F') { ufTop = green; }
+      else if (ePos === 'UF-R') { ufTop = red; }
+      else if (ePos === 'UR-R') { urTop = red; }
+      else if (ePos === 'UR-F') { urTop = green; }
+      else if (ePos === 'UB-F') { ubTop = green; }
+      else if (ePos === 'UL-R') { ulTop = red; }
+      else if (ePos === 'FR-OK') { frFront = green; frRight = red; }
+      else if (ePos === 'FR-FLIP') { frFront = amber; frRight = amber; }
+
+      return `
+        <svg viewBox="0 0 110 100" class="w-24 h-22 shrink-0 drop-shadow-md" aria-label="Minh họa F2L">
+          <!-- Top Face (U) isometric grid -->
+          <polygon points="55,10 95,30 55,50 15,30" fill="#1e293b" stroke="#0f172a" stroke-width="1.5"/>
+          <!-- U-Back (UB) -->
+          <polygon points="41.6,16.6 55,10 68.3,16.6 55,23.3" fill="${ubTop}" stroke="#0f172a" stroke-width="1.2"/>
+          <!-- U-Left (UL) -->
+          <polygon points="28.3,23.3 41.6,16.6 55,23.3 41.6,30" fill="${ulTop}" stroke="#0f172a" stroke-width="1.2"/>
+          <!-- U-Front (UF) -->
+          <polygon points="28.3,36.6 41.6,30 55,36.6 41.6,43.3" fill="${ufTop}" stroke="#0f172a" stroke-width="1.2"/>
+          <!-- U-Right (UR) -->
+          <polygon points="68.3,30 81.6,23.3 95,30 81.6,36.6" fill="${urTop}" stroke="#0f172a" stroke-width="1.2"/>
+          <!-- UFR Corner Top -->
+          <polygon points="41.6,43.3 55,36.6 68.3,43.3 55,50" fill="${ufrTop}" stroke="#0f172a" stroke-width="1.2"/>
+
+          <!-- Front Face (F) -->
+          <polygon points="15,30 55,50 55,90 15,70" fill="#1e293b" stroke="#0f172a" stroke-width="1.5"/>
+          <!-- UFR Corner Front -->
+          <polygon points="41.6,43.3 55,50 55,63.3 41.6,56.6" fill="${ufrFront}" stroke="#0f172a" stroke-width="1.2"/>
+          <!-- FR Edge Front -->
+          <polygon points="41.6,56.6 55,63.3 55,76.6 41.6,70" fill="${frFront}" stroke="#0f172a" stroke-width="1.2"/>
+          <!-- DFR Corner Front -->
+          <polygon points="41.6,70 55,76.6 55,90 41.6,83.3" fill="${dfrFront}" stroke="#0f172a" stroke-width="1.2"/>
+
+          <!-- Right Face (R) -->
+          <polygon points="55,50 95,30 95,70 55,90" fill="#1e293b" stroke="#0f172a" stroke-width="1.5"/>
+          <!-- UFR Corner Right -->
+          <polygon points="55,50 68.3,43.3 68.3,56.6 55,63.3" fill="${ufrRight}" stroke="#0f172a" stroke-width="1.2"/>
+          <!-- FR Edge Right -->
+          <polygon points="55,63.3 68.3,56.6 68.3,70 55,76.6" fill="${frRight}" stroke="#0f172a" stroke-width="1.2"/>
+          <!-- DFR Corner Right -->
+          <polygon points="55,76.6 68.3,70 68.3,83.3 55,90" fill="${dfrRight}" stroke="#0f172a" stroke-width="1.2"/>
+
+          <!-- Center indicator dots for F (green) and R (red) -->
+          <circle cx="31" cy="63" r="3" fill="${green}" opacity="0.85"/>
+          <circle cx="79" cy="63" r="3" fill="${red}" opacity="0.85"/>
+        </svg>
+      `;
+    }
+
+    // Show toast notification
+    let toastTimer;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMessage').textContent = msg;
+      toast.classList.remove('hidden');
+      toast.classList.add('flex');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('flex');
+      }, 2000);
+    }
+
+    // Copy algorithm safely (works in iframes too)
+    function copyText(text, label = 'Đã copy công thức!') {
+      try {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+        showToast(label);
+      } catch (err) {
+        showToast('Không thể copy tự động');
+      }
+    }
+
+    // Render Filter Pills
+    function renderFilters() {
+      const container = document.getElementById('filterContainer');
+      container.innerHTML = CATEGORIES.map(cat => {
+        const isActive = activeCategory === cat.id;
+        return `
+          <button
+            data-cat="${cat.id}"
+            class="filter-pill px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium whitespace-nowrap transition border ${
+              isActive
+                ? 'bg-emerald-500 text-slate-950 border-emerald-400 shadow-sm shadow-emerald-900/40'
+                : 'bg-slate-900 text-slate-300 border-slate-700/80 hover:bg-slate-800 hover:text-white'
+            }"
+          >
+            ${cat.label}
+          </button>
+        `;
+      }).join('');
+
+      container.querySelectorAll('.filter-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeCategory = btn.dataset.cat;
+          renderFilters();
+          renderCards();
+        });
+      });
+    }
+
+    // Render Cards Grid
+    function renderCards() {
+      const grid = document.getElementById('cardsGrid');
+      const emptyState = document.getElementById('emptyState');
+      const resultCount = document.getElementById('resultCount');
+      const q = searchQuery.trim().toLowerCase();
+
+      const filtered = F2L_CASES.filter(item => {
+        const matchCat = activeCategory === 'all' || item.group === activeCategory;
+        if (!matchCat) return false;
+        if (!q) return true;
+        return (
+          `f2l ${item.id}`.includes(q) ||
+          `#${item.id}`.includes(q) ||
+          `${item.id}` === q ||
+          item.title.toLowerCase().includes(q) ||
+          item.groupLabel.toLowerCase().includes(q) ||
+          item.alg.toLowerCase().includes(q) ||
+          item.tip.toLowerCase().includes(q)
+        );
+      });
+
+      resultCount.textContent = `Hiển thị ${filtered.length} / ${F2L_CASES.length} công thức`;
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        emptyState.classList.add('flex');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      emptyState.classList.remove('flex');
+
+      grid.innerHTML = filtered.map(item => {
+        const isLearned = learnedIds.has(item.id);
+        return `
+          <article class="group bg-slate-900/90 border ${isLearned ? 'border-emerald-500/50 bg-emerald-950/10' : 'border-slate-800 hover:border-slate-600'} rounded-2xl p-4 sm:p-5 flex flex-col gap-3.5 transition-all duration-200 shadow-sm">
+            <!-- Card Header -->
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="px-2.5 py-0.5 rounded-lg bg-slate-800 text-emerald-400 font-mono font-bold text-xs border border-slate-700">
+                    F2L #${item.id}
+                  </span>
+                  <span class="px-2 py-0.5 rounded-lg bg-slate-800/70 text-slate-300 text-[11px] font-medium">
+                    ${item.groupLabel}
+                  </span>
+                </div>
+                <h2 class="text-sm sm:text-base font-semibold text-white mt-2 leading-snug">
+                  ${item.title}
+                </h2>
+              </div>
+
+              <!-- Learned Toggle Button -->
+              <button
+                data-toggle-id="${item.id}"
+                class="learned-btn shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition border ${
+                  isLearned
+                    ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40 hover:bg-emerald-500/30'
+                    : 'bg-slate-800/80 text-slate-400 border-slate-700 hover:text-white hover:border-slate-500'
+                }"
+                title="Đánh dấu đã thuộc"
+              >
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                </svg>
+                <span>${isLearned ? 'Đã thuộc' : 'Học'}</span>
+              </button>
+            </div>
+
+            <!-- Visual & Algorithm -->
+            <div class="flex items-center gap-3 bg-slate-950/70 border border-slate-800/80 rounded-xl p-3">
+              ${generateCubeSVG(item.visual)}
+              <div class="flex-1 min-w-0 flex flex-col gap-2">
+                <div>
+                  <span class="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">Công thức (Algorithm)</span>
+                  <div class="font-mono text-sm sm:text-[15px] font-bold text-emerald-300 break-words leading-relaxed mt-0.5">
+                    ${item.alg}
+                  </div>
+                </div>
+                <button
+                  data-copy="${item.alg}"
+                  class="copy-btn self-start inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-emerald-500 hover:text-slate-950 text-slate-200 text-xs font-medium transition border border-slate-700 hover:border-emerald-400"
+                >
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                  </svg>
+                  Copy
+                </button>
+              </div>
+            </div>
+
+            <!-- Setup & Tip -->
+            <div class="text-xs space-y-1.5 text-slate-300 mt-auto">
+              <div class="flex items-start gap-1.5">
+                <span class="text-slate-500 font-semibold shrink-0">Setup:</span>
+                <span class="font-mono text-slate-300">${item.setup}</span>
+              </div>
+              <div class="flex items-start gap-1.5">
+                <span class="text-amber-400 font-semibold shrink-0">Mẹo:</span>
+                <span class="text-slate-400 leading-relaxed">${item.tip}</span>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      // Attach Copy handlers
+      grid.querySelectorAll('.copy-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          copyText(btn.dataset.copy, 'Đã copy công thức!');
+        });
+      });
+
+      // Attach Learned toggle handlers
+      grid.querySelectorAll('.learned-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = Number(btn.dataset.toggleId);
+          if (learnedIds.has(id)) {
+            learnedIds.delete(id);
+          } else {
+            learnedIds.add(id);
+          }
+          saveProgress();
+          renderCards();
+        });
+      });
+    }
+
+    // Initialize App
+    window.addEventListener('DOMContentLoaded', () => {
+      loadProgress();
+      updateProgressUI();
+      renderFilters();
+      renderCards();
+
+      const searchInput = document.getElementById('searchInput');
+      searchInput.addEventListener('input', (e) => {
+        searchQuery = e.target.value;
+        renderCards();
+      });
+
+      document.getElementById('resetProgressBtn').addEventListener('click', () => {
+        if (learnedIds.size === 0) return;
+        learnedIds.clear();
+        saveProgress();
+        renderCards();
+        showToast('Đã đặt lại tiến độ học.');
+      });
+    });
+  </script>
+</body>
+</html>
