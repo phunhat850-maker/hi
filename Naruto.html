@@ -1,35 +1,70 @@
+```html
 <!DOCTYPE html>
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Naruto Uzumaki | Hokage Đệ Thất</title>
+  <title>Naruto Uzumaki | Hokage Đệ Thất - Interactive Showcase</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <style>
+    /* Mặc định: Normal Mode (Cam - Xanh dương Chakra) */
     :root {
       --primary: #ff6b00;
       --primary-glow: rgba(255, 107, 0, 0.65);
       --accent: #00d2ff;
       --accent-glow: rgba(0, 210, 255, 0.65);
-      --bg: #0b0b0f;
-      --card: #15151d;
-      --text: #f5f5f7;
-      --muted: #a8a8b3;
+      --bg: #0b0d14;
+      --bg-secondary: #121622;
+      --card: rgba(20, 24, 38, 0.88);
+      --border: rgba(255, 255, 255, 0.12);
+      --text: #f5f7ff;
+      --muted: #aeb6cf;
+      --particle-rgb: 0, 210, 255;
     }
 
-    body.kurama-mode {
-      --primary: #ff2e00;
-      --primary-glow: rgba(255, 46, 0, 0.85);
-      --accent: #ffae00;
-      --accent-glow: rgba(255, 174, 0, 0.85);
-      --bg: #140505;
-      --card: #240c0c;
+    /* Sage Mode (Cam rực - Vàng mắt cóc) */
+    body.mode-sage {
+      --primary: #ff7b00;
+      --primary-glow: rgba(255, 123, 0, 0.8);
+      --accent: #ffd000;
+      --accent-glow: rgba(255, 208, 0, 0.78);
+      --bg: #140f06;
+      --bg-secondary: #1f1708;
+      --card: rgba(34, 24, 10, 0.9);
+      --border: rgba(255, 208, 0, 0.28);
+      --particle-rgb: 255, 208, 0;
+    }
+
+    /* Kurama Mode KCM (Vàng kim - Đỏ cam rực lửa) */
+    body.mode-kurama {
+      --primary: #ffae00;
+      --primary-glow: rgba(255, 174, 0, 0.9);
+      --accent: #ff3c00;
+      --accent-glow: rgba(255, 60, 0, 0.85);
+      --bg: #190903;
+      --bg-secondary: #281005;
+      --card: rgba(44, 17, 6, 0.9);
+      --border: rgba(255, 174, 0, 0.35);
+      --particle-rgb: 255, 160, 0;
+    }
+
+    /* Baryon Mode (Đỏ thẫm - Đen vũ trụ) */
+    body.mode-baryon {
+      --primary: #ff1e42;
+      --primary-glow: rgba(255, 30, 66, 0.95);
+      --accent: #ff6a00;
+      --accent-glow: rgba(255, 106, 0, 0.9);
+      --bg: #0d0205;
+      --bg-secondary: #1a0309;
+      --card: rgba(30, 5, 12, 0.92);
+      --border: rgba(255, 30, 66, 0.42);
+      --particle-rgb: 255, 30, 66;
     }
 
     * {
       box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      font-family: 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
     }
 
     html {
@@ -37,11 +72,21 @@
     }
 
     body {
-      background-color: var(--bg);
+      background: radial-gradient(circle at 50% 10%, var(--bg-secondary), var(--bg) 65%);
       color: var(--text);
       overflow-x: hidden;
-      transition: background-color 0.6s ease;
-      line-height: 1.6;
+      min-height: 100vh;
+      transition: background 0.6s ease, color 0.4s ease;
+    }
+
+    /* Rung nhẹ năng lượng khi ở Baryon Mode */
+    body.mode-baryon .energy-aura {
+      animation: baryonPulse 2.4s ease-in-out infinite alternate;
+    }
+
+    @keyframes baryonPulse {
+      0% { filter: drop-shadow(0 0 12px var(--primary-glow)); }
+      100% { filter: drop-shadow(0 0 34px var(--primary-glow)); }
     }
 
     /* Canvas hạt Chakra nền */
@@ -54,87 +99,92 @@
       pointer-events: none;
     }
 
-    .container {
-      position: relative;
-      z-index: 1;
-      max-width: 1050px;
-      margin: 0 auto;
-      padding: 0 20px;
+    /* Lớp hiệu ứng bùng nổ / phân thân toàn màn hình */
+    #fx-layer {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 50;
+      pointer-events: none;
+      overflow: hidden;
     }
 
-    /* Thanh điều hướng */
-    header {
-      position: sticky;
-      top: 0;
-      z-index: 10;
-      backdrop-filter: blur(12px);
-      background: rgba(11, 11, 15, 0.72);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    /* Thanh điều hướng kính mờ */
+    .glass-header {
+      backdrop-filter: blur(14px);
+      background: rgba(11, 13, 20, 0.78);
+      border-bottom: 1px solid var(--border);
+      transition: border-color 0.5s ease, background 0.5s ease;
     }
 
-    nav {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      height: 64px;
+    .brand-logo {
+      color: var(--primary);
+      text-shadow: 0 0 14px var(--primary-glow);
+      transition: color 0.4s ease, text-shadow 0.4s ease;
     }
 
-    .logo {
-      font-size: 1.25rem;
+    .glow-text {
+      color: var(--primary);
+      text-shadow: 0 0 22px var(--primary-glow);
+      transition: color 0.4s ease, text-shadow 0.4s ease;
+    }
+
+    .accent-text {
+      color: var(--accent);
+      text-shadow: 0 0 18px var(--accent-glow);
+      transition: color 0.4s ease, text-shadow 0.4s ease;
+    }
+
+    /* Nút chọn chế độ sức mạnh */
+    .mode-pill {
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--muted);
+      transition: all 0.28s ease;
+    }
+
+    .mode-pill:hover {
+      color: #fff;
+      border-color: var(--primary);
+      transform: translateY(-2px);
+    }
+
+    .mode-pill.active {
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: #ffffff;
+      border-color: transparent;
+      box-shadow: 0 0 20px var(--primary-glow);
       font-weight: 800;
-      letter-spacing: 1px;
-      color: var(--primary);
-      text-shadow: 0 0 12px var(--primary-glow);
-      transition: 0.4s;
     }
 
-    .nav-links {
-      display: flex;
-      gap: 20px;
-    }
-
-    .nav-links a {
-      color: var(--text);
-      text-decoration: none;
-      font-size: 0.95rem;
-      font-weight: 500;
-      transition: color 0.3s;
-    }
-
-    .nav-links a:hover {
-      color: var(--primary);
-    }
-
-    /* Hero section */
-    .hero {
-      min-height: calc(100vh - 64px);
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      text-align: center;
-      padding: 60px 0;
-    }
-
-    /* Vòng tròn Rasengan xoay */
+    /* Quả cầu Rasengan tương tác */
     .rasengan-wrap {
       position: relative;
-      width: 150px;
-      height: 150px;
-      margin-bottom: 30px;
+      width: 190px;
+      height: 190px;
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+      transition: transform 0.2s ease;
+    }
+
+    .rasengan-wrap:active {
+      transform: scale(0.95);
     }
 
     .rasengan-core {
-      width: 72px;
-      height: 72px;
+      width: 82px;
+      height: 82px;
       border-radius: 50%;
-      background: radial-gradient(circle, #ffffff 10%, var(--accent) 55%, transparent 100%);
-      box-shadow: 0 0 35px var(--accent-glow), 0 0 70px var(--accent-glow);
-      animation: pulse 1.8s ease-in-out infinite alternate;
+      background: radial-gradient(circle, #ffffff 14%, var(--accent) 55%, var(--primary) 88%, transparent 100%);
+      box-shadow: 0 0 42px var(--accent-glow), 0 0 85px var(--primary-glow);
+      animation: corePulse 1.5s ease-in-out infinite alternate;
+      transition: transform 0.2s ease, box-shadow 0.3s ease;
     }
 
     .rasengan-ring {
@@ -144,36 +194,1866 @@
       border: 3px solid transparent;
       border-top-color: var(--accent);
       border-right-color: var(--primary);
-      animation: spin 1.6s linear infinite;
+      animation: spin var(--spin-speed, 1.8s) linear infinite;
     }
 
     .rasengan-ring.ring2 {
-      inset: 14px;
+      inset: 16px;
       border-top-color: #ffffff;
       border-left-color: var(--accent);
       border-right-color: transparent;
-      animation: spin-reverse 1.1s linear infinite;
+      animation: spinReverse calc(var(--spin-speed, 1.8s) * 0.72) linear infinite;
+    }
+
+    .rasengan-ring.ring3 {
+      inset: 32px;
+      border-bottom-color: var(--primary);
+      border-left-color: rgba(255, 255, 255, 0.85);
+      animation: spin calc(var(--spin-speed, 1.8s) * 1.15) linear infinite;
     }
 
     @keyframes spin {
       100% { transform: rotate(360deg); }
     }
 
-    @keyframes spin-reverse {
+    @keyframes spinReverse {
       100% { transform: rotate(-360deg); }
     }
 
-    @keyframes pulse {
-      0% { transform: scale(0.92); opacity: 0.85; }
-      100% { transform: scale(1.12); opacity: 1; }
+    @keyframes corePulse {
+      0% { transform: scale(0.92); }
+      100% { transform: scale(1.1); }
     }
 
-    .badge {
-      display: inline-block;
-      padding: 6px 
+    /* Thanh Chakra Progress */
+    .chakra-bar-bg {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border);
+    }
 
-    .reveal {
-  opacity: 1;
-  transform: translateY(0);
-  transition: opacity 0.7s ease, transform 0.7s ease;
-}
+    .chakra-bar-fill {
+      background: linear-gradient(90deg, var(--primary), var(--accent));
+      box-shadow: 0 0 18px var(--primary-glow);
+      transition: width 0.22s ease, background 0.4s ease;
+    }
+
+    /* Card hiển thị rõ ràng mặc định */
+    .naruto-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(10px);
+      transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease, background 0.4s ease;
+    }
+
+    .naruto-card:hover {
+      transform: translateY(-6px);
+      border-color: var(--primary);
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.48), 0 0 22px var(--primary-glow);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: #fff;
+      box-shadow: 0 0 20px var(--primary-glow);
+      transition: transform 0.22s ease, box-shadow 0.22s ease;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 32px var(--primary-glow);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.96);
+    }
+
+    .btn-outline {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      color: var(--text);
+      transition: all 0.22s ease;
+    }
+
+    .btn-outline:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      transform: translateY(-2px);
+    }
+
+    /* Thanh chỉ số sức mạnh */
+    .stat-fill {
+      background: linear-gradient(90deg, var(--primary), var(--accent));
+      box-shadow: 0 0 14px var(--primary-glow);
+      transition: width 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Timeline Hành trình */
+    .timeline-line {
+      background: linear-gradient(180deg, var(--primary), var(--accent));
+      box-shadow: 0 0 14px var(--primary-glow);
+    }
+
+    .timeline-dot {
+      background: var(--primary);
+      box-shadow: 0 0 16px var(--primary-glow);
+      border: 3px solid var(--bg);
+      transition: transform 0.3s ease, background 0.4s ease;
+    }
+
+    .timeline-item:hover .timeline-dot {
+      transform: scale(1.3);
+      background: var(--accent);
+    }
+
+    /* Hiệu ứng sóng xung kích (Shockwave) */
+    .shockwave {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 5px solid var(--accent);
+      box-shadow: 0 0 40px var(--accent-glow), inset 0 0 40px var(--primary-glow);
+      transform: translate(-50%, -50%) scale(1);
+      animation: waveExpand 0.9s ease-out forwards;
+    }
+
+    @keyframes waveExpand {
+      0% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+      100% { transform: translate(-50%, -50%) scale(36); opacity: 0; }
+    }
+
+    /* Chữ bùng nổ chiêu thức */
+    .jutsu-banner {
+      position: fixed;
+      top: 42%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: clamp(1.8rem, 6vw, 4rem);
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      color: #ffffff;
+      text-shadow: 0 0 25px var(--primary), 0 0 55px var(--accent);
+      white-space: nowrap;
+      animation: bannerPop 1.3s ease-out forwards;
+    }
+
+    @keyframes bannerPop {
+      0% { transform: translate(-50%, -30%) scale(0.5); opacity: 0; }
+      25% { transform: translate(-50%, -50%) scale(1.1); opacity: 1; }
+      75% { transform: translate(-50%, -55%) scale(1); opacity: 1; }
+      100% { transform: translate(-50%, -75%) scale(1.2); opacity: 0; }
+    }
+
+    /* Phân thân bay khắp màn hình */
+    .clone-badge {
+      position: fixed;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.85rem;
+      color: #fff;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      box-shadow: 0 0 20px var(--primary-glow);
+      animation: cloneFly 1.5s ease-out forwards;
+    }
+
+    @keyframes cloneFly {
+      0% { transform: scale(0.3) rotate(-10deg); opacity: 0; }
+      20% { transform: scale(1.08) rotate(4deg); opacity: 1; }
+      80% { transform: scale(1) rotate(-3deg) translateY(-28px); opacity: 1; }
+      100% { transform: scale(0.6) translateY(-60px); opacity: 0; }
+    }
+
+    /* Rung màn hình nhẹ khi bùng nổ 100% */
+    .screen-shake {
+      animation: shake 0.45s cubic-bezier(.36,.07,.19,.97) both;
+    }
+
+    @keyframes shake {
+      10%, 90% { transform: translate3d(-3px, 0, 0); }
+      20%, 80% { transform: translate3d(5px, 2px, 0); }
+      30%, 50%, 70% { transform: translate3d(-6px, -2px, 0); }
+      40%, 60% { transform: translate3d(6px, 1px, 0); }
+    }
+
+    /* Hiệu ứng chi tiết thẻ Nhẫn thuật mở rộng */
+    .jutsu-detail {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.35s ease, margin-top 0.35s ease;
+    }
+
+    .naruto-card.expanded .jutsu-detail {
+      max-height: 160px;
+      margin-top: 12px;
+    }
+
+    /* Con trỏ gõ chữ Quote */
+    .typing-cursor::after {
+      content: '|';
+      color: var(--primary);
+      animation: blink 0.8s infinite;
+      margin-left: 2px;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Nền hạt Chakra Canvas -->
+  <canvas id="chakra-canvas"></canvas>
+
+  <!-- Lớp hiệu ứng tương tác (Shockwave, Phân thân, Banner) -->
+  <div id="fx-layer"></div>
+
+  <!-- Thanh điều hướng -->
+  <header class="glass-header sticky top-0 z-30 w-full">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <a href="#top" class="brand-logo text-base sm:text-xl font-black tracking-wider">
+        KONOHA // NARUTO
+      </a>
+      <nav class="flex items-center gap-3 sm:gap-6 text-xs sm:text-sm font-semibold">
+        <a href="#rasengan-game" class="hover:text-orange-400 transition-colors">Tụ Chakra</a>
+        <a href="#stats" class="hover:text-orange-400 transition-colors">Chỉ số</a>
+        <a href="#timeline" class="hover:text-orange-400 transition-colors hidden sm:inline">Hành trình</a>
+        <a href="#jutsu" class="hover:text-orange-400 transition-colors">Nhẫn thuật</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top" class="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 pb-16">
+    <!-- 1. Transformation Switcher + Hero + Mini-game Tụ Chakra Rasengan -->
+    <section id="rasengan-game" class="py-10 sm:py-14 flex flex-col items-center text-center">
+      <!-- Bộ chuyển đổi 4 chế độ sức mạnh -->
+      <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-3 mb-8 p-2 rounded-2xl naruto-card">
+        <button type="button" class="mode-pill active px-3.5 sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-bold cursor-pointer" data-mode="normal">
+          🍥 Normal Mode
+        </button>
+        <button type="button" class="mode-pill px-3.5 sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-bold cursor-pointer" data-mode="sage">
+          🐸 Sage Mode
+        </button>
+        <button type="button" class="mode-pill px-3.5 sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-bold cursor-pointer" data-mode="kurama">
+          🦊 Kurama Mode
+        </button>
+        <button type="button" class="mode-pill px-3.5 sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-bold cursor-pointer" data-mode="baryon">
+          ☀️ Baryon Mode
+        </button>
+      </div>
+
+      <span id="mode-badge" class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold mb-4 naruto-card accent-text">
+        Làng Lá • Hokage Đệ Thất
+      </span>
+
+      <h1 class="text-4xl sm:text-6xl md:text-7xl font-black tracking-tight leading-tight mb-4 energy-aura">
+        UZUMAKI <span class="glow-text">NARUTO</span>
+      </h1>
+
+      <p id="mode-desc" class="max-w-2xl text-sm sm:text-lg mb-8 leading-relaxed" style="color: var(--muted);">
+        Trạng thái cân bằng với chakra hệ Phong và tinh thần không bao giờ bỏ cuộc của Nhẫn Giả số 1 Làng Lá.
+      </p>
+
+      <!-- Quả cầu Rasengan tương tác -->
+      <div class="relative flex flex-col items-center mb-6">
+        <div
+          id="rasengan-btn"
+          class="rasengan-wrap"
+          role="button"
+          tabindex="0"
+          aria-label="Chạm hoặc bấm giữ quả cầu Rasengan để tụ Chakra"
+        >
+          <div class="rasengan-ring"></div>
+          <div class="rasengan-ring ring2"></div>
+          <div class="rasengan-ring ring3"></div>
+          <div id="rasengan-core" class="rasengan-core"></div>
+        </div>
+
+        <div class="mt-4 text-xs sm:text-sm font-semibold" style="color: var(--muted);">
+          👆 <strong class="text-white">Chạm liên tục hoặc Bấm giữ</strong> Rasengan để tụ Chakra lên 100%!
+        </div>
+      </div>
+
+      <!-- Thanh năng lượng Chakra (0% -> 100%) -->
+      <div class="w-full max-w-md mb-6">
+        <div class="flex justify-between items-center text-xs sm:text-sm font-bold mb-2">
+          <span class="accent-text">Mức tụ Chakra</span>
+          <span id="chakra-percent" class="glow-text">0%</span>
+        </div>
+        <div class="chakra-bar-bg w-full h-4 rounded-full overflow-hidden p-0.5">
+          <div id="chakra-fill" class="chakra-bar-fill h-full rounded-full" style="width: 0%;"></div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-center gap-3">
+        <button id="charge-boost-btn" type="button" class="btn-primary px-6 py-3 rounded-xl font-bold text-sm sm:text-base cursor-pointer">
+          ⚡ Tụ nhanh (+25% Chakra)
+        </button>
+        <a href="#jutsu" class="btn-outline px-6 py-3 rounded-xl font-bold text-sm sm:text-base">
+          📜 Xem Nhẫn Thuật
+        </a>
+      </div>
+    </section>
+
+    <!-- 2. Bảng chỉ số sức mạnh (Animated Power Stats) -->
+    <section id="stats" class="py-12 sm:py-16">
+      <div class="text-center mb-10">
+        <h2 class="text-2xl sm:text-4xl font-extrabold mb-2">
+          Chỉ số <span class="glow-text">Sức mạnh</span>
+        </h2>
+        <p class="text-sm sm:text-base" style="color: var(--muted);">
+          Tự động cập nhật theo chế độ biến hình đang kích hoạt
+        </p>
+      </div>
+
+      <div class="naruto-card rounded-3xl p-6 sm:p-8 max-w-3xl mx-auto space-y-5">
+        <div>
+          <div class="flex justify-between text-sm font-bold mb-1.5">
+            <span>🌀 Nhẫn thuật (Ninjutsu)</span>
+            <span id="stat-val-ninjutsu" class="glow-text">88 / 100</span>
+          </div>
+          <div class="chakra-bar-bg h-3 rounded-full overflow-hidden">
+            <div id="stat-bar-ninjutsu" class="stat-fill h-full rounded-full" style="width: 88%;"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex justify-between text-sm font-bold mb-1.5">
+            <span>🥊 Thể thuật (Taijutsu)</span>
+            <span id="stat-val-taijutsu" class="glow-text">80 / 100</span>
+          </div>
+          <div class="chakra-bar-bg h-3 rounded-full overflow-hidden">
+            <div id="stat-bar-taijutsu" class="stat-fill h-full rounded-full" style="width: 80%;"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex justify-between text-sm font-bold mb-1.5">
+            <span>⚡ Tốc độ (Speed)</span>
+            <span id="stat-val-speed" class="glow-text">82 / 100</span>
+          </div>
+          <div class="chakra-bar-bg h-3 rounded-full overflow-hidden">
+            <div id="stat-bar-speed" class="stat-fill h-full rounded-full" style="width: 82%;"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex justify-between text-sm font-bold mb-1.5">
+            <span>🔥 Lượng Chakra (Chakra Reserve)</span>
+            <span id="stat-val-chakra" class="glow-text">95 / 100</span>
+          </div>
+          <div class="chakra-bar-bg h-3 rounded-full overflow-hidden">
+            <div id="stat-bar-chakra" class="stat-fill h-full rounded-full" style="width: 95%;"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex justify-between text-sm font-bold mb-1.5">
+            <span>🛡️ Sức bền (Stamina)</span>
+            <span id="stat-val-stamina" class="glow-text">92 / 100</span>
+          </div>
+          <div class="chakra-bar-bg h-3 rounded-full overflow-hidden">
+            <div id="stat-bar-stamina" class="stat-fill h-full rounded-full" style="width: 92%;"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Thanh thời gian Hành trình (Interactive Timeline) -->
+    <section id="timeline" class="py-12 sm:py-16">
+      <div class="text-center mb-12">
+        <h2 class="text-2xl sm:text-4xl font-extrabold mb-2">
+          Hành trình <span class="glow-text">Huyền thoại</span>
+        </h2>
+        <p class="text-sm sm:text-base" style="color: var(--muted);">
+          4 cột mốc làm nên vị Hokage Đệ Thất vĩ đại của Làng Lá
+        </p>
+      </div>
+
+      <div class="relative max-w-4xl mx-auto pl-7 sm:pl-10 space-y-6">
+        <div class="timeline-line absolute left-2.5 sm:left-3.5 top-2 bottom-2 w-1 rounded-full"></div>
+
+        <article class="timeline-item relative naruto-card rounded-2xl p-5 sm:p-6">
+          <span class="timeline-dot absolute -left-[29px] sm:-left-[35px] top-7 w-4 h-4 rounded-full"></span>
+          <div class="text-xs font-extrabold uppercase tracking-wider accent-text mb-1">Cột mốc 01 • Tuổi thơ</div>
+          <h3 class="text-lg sm:text-xl font-bold mb-1">Đứa trẻ bị cả làng xa lánh</h3>
+          <p class="text-sm leading-relaxed" style="color: var(--muted);">
+            Mang trong mình Cửu Vĩ Hồ Ly nhưng chưa bao giờ khuất phục. Naruto chọn cách nỗ lực không ngừng để được mọi người công nhận.
+          </p>
+        </article>
+
+        <article class="timeline-item relative naruto-card rounded-2xl p-5 sm:p-6">
+          <span class="timeline-dot absolute -left-[29px] sm:-left-[35px] top-7 w-4 h-4 rounded-full"></span>
+          <div class="text-xs font-extrabold uppercase tracking-wider accent-text mb-1">Cột mốc 02 • Bước ngoặt</div>
+          <h3 class="text-lg sm:text-xl font-bold mb-1">Trận chiến sinh tử với Pain</h3>
+          <p class="text-sm leading-relaxed" style="color: var(--muted);">
+            Làm chủ Hiền Nhân Thuật (Sage Mode) và quay về giải cứu Làng Lá, trở thành người hùng được cả ngôi làng reo hò tôn vinh.
+          </p>
+        </article>
+
+        <article class="timeline-item relative naruto-card rounded-2xl p-5 sm:p-6">
+          <span class="timeline-dot absolute -left-[29px] sm:-left-[35px] top-7 w-4 h-4 rounded-full"></span>
+          <div class="text-xs font-extrabold uppercase tracking-wider accent-text mb-1">Cột mốc 03 • Đỉnh cao</div>
+          <h3 class="text-lg sm:text-xl font-bold mb-1">Đại chiến Nhẫn giả lần thứ 4</h3>
+          <p class="text-sm leading-relaxed" style="color: var(--muted);">
+            Hòa giải cùng Kurama, kề vai sát cánh bên Sasuke và liên minh Nhẫn Giả đánh bại Madara và Kaguya, bảo vệ toàn nhân loại.
+          </p>
+        </article>
+
+        <article class="timeline-item relative naruto-card rounded-2xl p-5 sm:p-6">
+          <span class="timeline-dot absolute -left-[29px] sm:-left-[35px] top-7 w-4 h-4 rounded-full"></span>
+          <div class="text-xs font-extrabold uppercase tracking-wider accent-text mb-1">Cột mốc 04 • Hiện tại</div>
+          <h3 class="text-lg sm:text-xl font-bold mb-1">Hokage Đệ Thất</h3>
+          <p class="text-sm leading-relaxed" style="color: var(--muted);">
+            Thực hiện trọn vẹn ước mơ từ thuở nhỏ, dẫn dắt Làng Lá bước vào kỷ nguyên hòa bình và bảo vệ thế hệ nhẫn giả tiếp theo.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <!-- 4. Khu vực Nhẫn thuật & Ấn Chú (Interactive Jutsu Cards) -->
+    <section id="jutsu" class="py-12 sm:py-16">
+      <div class="text-center mb-10">
+        <h2 class="text-2xl sm:text-4xl font-extrabold mb-2">
+          Nhẫn thuật <span class="glow-text">&amp; Ấn Chú</span>
+        </h2>
+        <p class="text-sm sm:text-base" style="color: var(--muted);">
+          Bấm vào thẻ để xem chi tiết hoặc nhấn <strong class="text-white">Thi triển</strong> để xem hiệu ứng ngay trên màn hình!
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <!-- Ảnh Phân Thân -->
+        <article class="naruto-card jutsu-card rounded-2xl p-6 cursor-pointer">
+          <div class="flex items-start justify-between gap-4">
+            <div>
+              <div class="text-3xl mb-2">👥</div>
+              <h3 class="text-xl font-bold glow-text">Ảnh Phân Thân Chi Thuật</h3>
+              <p class="text-xs accent-text font-semibold mt-0.5">Kage Bunshin no Jutsu • Cấp B</p>
+            </div>
+            <button type="button" class="cast-btn btn-primary px-4 py-2 rounded-xl text-xs sm:text-sm font-bold shrink-0 cursor-pointer" data-jutsu="clone">
+              Thi triển
+            </button>
+          </div>
+          <div class="jutsu-detail text-sm leading-relaxed" style="color: var(--muted);">
+            Phân chia chakra đều để tạo ra hàng chục đến hàng nghìn phân thân có thực thể. Là chiêu thức tủ giúp Naruto áp đảo quân số và sáng tạo chiến thuật bất ngờ.
+          </div>
+        </article>
+
+        <!-- Rasengan -->
+        <article class="naruto-card jutsu-card rounded-2xl p-6 cursor-pointer">
+          <div class="flex items-start justify-between gap-4">
+            <div>
+              <div class="text-3xl mb-2">🌀</div>
+              <h3 class="text-xl font-bold glow-text">Rasengan (Loa Toàn Hoàn)</h3>
+              <p class="text-xs accent-text font-semibold mt-0.5">Nhẫn thuật cấp A • Không cần kết ấn</p>
+            </div>
+            <button type="button" class="cast-btn btn-primary px-4 py-2 rounded-xl text-xs sm:text-sm font-bold shrink-0 cursor-pointer" data-jutsu="rasengan">
+              Thi triển
+            </button>
+          </div>
+          <div class="jutsu-detail text-sm leading-relaxed" style="color: var(--muted);">
+            Quả cầu chakra xoay xoắn với mật độ năng lượng cực cao do Hokage Đệ Tứ Minato sáng tạo và được Jiraiya truyền dạy lại cho Naruto.
+          </div>
+        </article>
+
+        <!-- Phong Độn: Rasenshuriken -->
+        <article class="naruto-card jutsu-card rounded-2xl p-6 cursor-pointer">
+          <div class="flex items-start justify-between gap-4">
+            <div>
+              <div class="text-3xl mb-2">🌪️</div>
+              <h3 class="text-xl font-bold glow-text">Phong Độn: Rasenshuriken</h3>
+              <p class="text-xs accent-text font-semibold mt-0.5">Nhẫn thuật cấp S • Tuyệt kỹ hệ Phong</p>
+            </div>
+            <button type="button" class="cast-btn btn-primary px-4 py-2 rounded-xl text-xs sm:text-sm font-bold shrink-0 cursor-pointer" data-jutsu="shuriken">
+              Thi triển
+            </button>
+          </div>
+          <div class="jutsu-detail text-sm leading-relaxed" style="color: var(--muted);">
+            Hợp nhất chakra hệ Phong vào Rasengan tạo thành phi tiêu gió khổng lồ với hàng triệu lưỡi gió vi mô tấn công trực tiếp vào mạng lưới chakra.
+          </div>
+        </article>
+
+        <!-- Thông Linh Thuật: Gamabunta -->
+        <article class="naruto-card jutsu-card rounded-2xl p-6 cursor-pointer">
+          <div class="flex items-start justify-between gap-4">
+            <div>
+              <div class="text-3xl mb-2">🐸</div>
+              <h3 class="text-xl font-bold glow-text">Thông Linh Thuật: Gamabunta</h3>
+              <p class="text-xs accent-text font-semibold mt-0.5">Kuchiyose no Jutsu • Núi Myoboku</p>
+            </div>
+            <button type="button" class="cast-btn btn-primary px-4 py-2 rounded-xl text-xs sm:text-sm font-bold shrink-0 cursor-pointer" data-jutsu="summon">
+              Thi triển
+            </button>
+          </div>
+          <div class="jutsu-detail text-sm leading-relaxed" style="color: var(--muted);">
+            Triệu hồi Cóc Đại Ca Gamabunta khổng lồ từ Núi Myoboku với thanh đoản đao uy lực, đồng hành cùng Naruto trong nhiều trận đánh kinh điển.
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- 5. Trích dẫn ngẫu nhiên (Quote Generator) -->
+    <section id="quote" class="py-12 sm:py-16">
+      <div class="naruto-card rounded-3xl p-8 sm:p-12 text-center max-w-4xl mx-auto">
+        <div class="text-xs uppercase tracking-widest font-extrabold accent-text mb-4">
+          Lời nói huyền thoại • Nhẫn đạo của tôi
+        </div>
+        <p id="quote-text" class="typing-cursor text-lg sm:text-2xl md:text-3xl font-bold italic leading-snug min-h-[4.5rem] flex items-center justify-center mb-4">
+          “Tôi không bao giờ nuốt lời... đó chính là nhẫn đạo của tôi!”
+        </p>
+        <div class="font-bold glow-text mb-7">— Uzumaki Naruto —</div>
+        <button id="next-quote-btn" type="button" class="btn-outline px-6 py-3 rounded-xl font-bold text-sm cursor-pointer">
+          🎲 Đổi câu nói khác
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="relative z-10 text-center py-8 px-4 text-xs sm:text-sm" style="border-top: 1px solid var(--border); color: var(--muted);">
+    Naruto Uzumaki Interactive Showcase • Thiết kế thuần HTML/CSS/JS trong 1 file duy nhất
+  </footer>
+
+  <script>
+    // ====== 1. Dữ liệu 4 chế độ sức mạnh ======
+    const MODES = {
+      normal: {
+        className: '',
+        badge: 'Làng Lá • Hokage Đệ Thất',
+        desc: 'Trạng thái cân bằng với chakra hệ Phong và tinh thần không bao giờ bỏ cuộc của Nhẫn Giả số 1 Làng Lá.',
+        stats: { ninjutsu: 88, taijutsu: 80, speed: 82, chakra: 95, stamina: 92 },
+        burstText: 'RASENGAN!'
+      },
+      sage: {
+        className: 'mode-sage',
+        badge: '🐸 Núi Myoboku • Hiền Nhân Thuật',
+        desc: 'Hấp thụ năng lượng tự nhiên giúp gia tăng cảm nhận, phản xạ siêu phàm và uy lực cú đấm vượt giới hạn.',
+        stats: { ninjutsu: 94, taijutsu: 95, speed: 90, chakra: 96, stamina: 95 },
+        burstText: 'HIỀN NHÂN RASENSHURIKEN!'
+      },
+      kurama: {
+        className: 'mode-kurama',
+        badge: '🦊 Cửu Vĩ KCM • Kurama Mode',
+        desc: 'Đồng điệu hoàn toàn cùng Kurama, bao phủ cơ thể bằng lớp áo chakra vàng cam rực rỡ với tốc độ tia chớp.',
+        stats: { ninjutsu: 98, taijutsu: 94, speed: 99, chakra: 100, stamina: 99 },
+        burstText: 'VĨ THÚ RASENSHURIKEN!'
+      },
+      baryon: {
+        className: 'mode-baryon',
+        badge: '☀️ Dạng Tối Thượng • Baryon Mode',
+        desc: 'Hợp nhất chakra tạo ra nguồn năng lượng mới mang sức mạnh áp đảo cả những đối thủ thần thánh nhất.',
+        stats: { ninjutsu: 100, taijutsu: 100, speed: 100, chakra: 92, stamina: 88 },
+        burstText: 'BARYON OVERDRIVE!'
+      }
+    };
+
+    let currentMode = 'normal';
+    const modePills = document.querySelectorAll('.mode-pill');
+    const modeBadge = document.getElementById('mode-badge');
+    const modeDesc = document.getElementById('mode-desc');
+
+    function setMode(modeKey) {
+      const cfg = MODES[modeKey];
+      if (!cfg) return;
+      currentMode = modeKey;
+
+      // Đổi class trên body
+      document.body.classList.remove('mode-sage', 'mode-kurama', 'mode-baryon');
+      if (cfg.className) document.body.classList.add(cfg.className);
+
+      // Cập nhật active nút
+      modePills.forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.mode === modeKey);
+      });
+
+      // Cập nhật badge và mô tả
+      modeBadge.textContent = cfg.badge;
+      modeDesc.textContent = cfg.desc;
+
+      // Cập nhật bảng chỉ số sức mạnh
+      Object.entries(cfg.stats).forEach(([key, val]) => {
+        const bar = document.getElementById(`stat-bar-${key}`);
+        const text = document.getElementById(`stat-val-${key}`);
+        if (bar) bar.style.width = `${val}%`;
+        if (text) text.textContent = `${val} / 100`;
+      });
+
+      // Hiệu ứng bùng nhẹ khi biến hình
+      triggerShockwave();
+    }
+
+    modePills.forEach(btn => {
+      btn.addEventListener('click', () => setMode(btn.dataset.mode));
+    });
+
+    // ====== 2. Mini-game Tụ Chakra Rasengan (0% -> 100%) ======
+    let chakra = 0;
+    let holdTimer = null;
+    const rasenganBtn = document.getElementById('rasengan-btn');
+    const rasenganCore = document.getElementById('rasengan-core');
+    const chakraFill = document.getElementById('chakra-fill');
+    const chakraPercent = document.getElementById('chakra-percent');
+    const chargeBoostBtn = document.getElementById('charge-boost-btn');
+    const fxLayer = document.getElementById('fx-layer');
+
+    function updateChakraUI() {
+      const clamped = Math.max(0, Math.min(100, Math.round(chakra)));
+      chakraFill.style.width = `${clamped}%`;
+      chakraPercent.textContent = `${clamped}%`;
+
+      // Tốc độ xoay nhanh dần theo % chakra
+      const speed = Math.max(0.28, 1.8 - (clamped / 100) * 1.45);
+      rasenganBtn.style.setProperty('--spin-speed', `${speed.toFixed(2)}s`);
+      rasenganCore.style.transform = `scale(${1 + (clamped / 100) * 0.25})`;
+    }
+
+    function addChakra(amount) {
+      chakra += amount;
+      if (chakra >= 100) {
+        chakra = 100;
+        updateChakraUI();
+        unleashRasenshuriken();
+        setTimeout(() => {
+          chakra = 0;
+          updateChakraUI();
+        }, 600);
+      } else {
+        updateChakraUI();
+      }
+    }
+
+    function unleashRasenshuriken() {
+      const text = MODES[currentMode].burstText || 'RASENSHURIKEN!';
+      triggerShockwave();
+      showJutsuBanner(text);
+
+      document.body.classList.remove('screen-shake');
+      void document.body.offsetWidth; // Reflow để chạy lại animation
+      document.body.classList.add('screen-shake');
+      setTimeout(() => document.body.classList.remove('screen-shake'), 500);
+    }
+
+    // Chạm / click
+    rasenganBtn.addEventListener('click', () => addChakra(15));
+    chargeBoostBtn.addEventListener('click', () => addChakra(25));
+
+    // Bấm giữ để tụ liên tục
+    function startHold() {
+      if (holdTimer) clearInterval(holdTimer);
+      holdTimer = setInterval(() => addChakra(6), 90);
+    }
+    function stopHold() {
+      if (holdTimer) {
+        clearInterval(holdTimer);
+        holdTimer = null;
+      }
+    }
+
+    rasenganBtn.addEventListener('mousedown', startHold);
+    rasenganBtn.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      startHold();
+    }, { passive: false });
+    window.addEventListener('mouseup', stopHold);
+    window.addEventListener('touchend', stopHold);
+
+    // Giảm nhẹ chakra nếu người dùng ngừng tụ
+    setInterval(() => {
+      if (!holdTimer && chakra > 0 && chakra < 100) {
+        chakra = Math.max(0, chakra - 1.2);
+        updateChakraUI();
+      }
+    }, 250);
+
+    // ====== 3. Hiệu ứng FX toàn màn hình ======
+    function triggerShockwave() {
+      const wave = document.createElement('div');
+      wave.className = 'shockwave';
+      fxLayer.appendChild(wave);
+      setTimeout(() => wave.remove(), 950);
+    }
+
+    function showJutsuBanner(label) {
+      const banner = document.createElement('div');
+      banner.className = 'jutsu-banner';
+      banner.textContent = label;
+      fxLayer.appendChild(banner);
+      setTimeout(() => banner.remove(), 1350);
+    }
+
+    function spawnClones() {
+      const labels = ['👥 Phân thân #1', '👥 Phân thân #2', '👥 Phân thân #3', '👥 Phân thân #4', '👥 Phân thân #5', '🍥 ĐÂY NÀY!', '👥 Phân thân #6', '👥 Phân thân #7'];
+      labels.forEach((txt, idx) => {
+        setTimeout(() => {
+          const el = document.createElement('div');
+          el.className = 'clone-badge';
+          el.textContent = txt;
+          el.style.left = `${12 + Math.random() * 68}%`;
+          el.style.top = `${18 + Math.random() * 62}%`;
+          fxLayer.appendChild(el);
+          setTimeout(() => el.remove(), 1550);
+        }, idx * 80);
+      });
+    }
+
+    // ====== 4. Thẻ Nhẫn thuật mở rộng + nút Thi triển ======
+    document.querySelectorAll('.jutsu-card').forEach(card => {
+      card.addEventListener('click', (e) => {
+        if (e.target.closest('.cast-btn')) return;
+        card.classList.toggle('expanded');
+      });
+    });
+
+    document.querySelectorAll('.cast-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const type = btn.dataset.jutsu;
+        if (type === 'clone') {
+          showJutsuBanner('ẢNH PHÂN THÂN!');
+          spawnClones();
+        } else if (type === 'rasengan') {
+          triggerShockwave();
+          showJutsuBanner('RASENGAN!');
+        } else if (type === 'shuriken') {
+          unleashRasenshuriken();
+        } else if (type === 'summon') {
+          triggerShockwave();
+          showJutsuBanner('🐸 GAMABUNTA!');
+        }
+      });
+    });
+
+    // ====== 5. Trích dẫn ngẫu nhiên (Quote Generator) với hiệu ứng gõ chữ ======
+    const QUOTES = [
+      '“Tôi không bao giờ nuốt lời... đó chính là nhẫn đạo của tôi!”',
+      '“Nếu không thích số phận của mình, đừng chấp nhận nó. Hãy có can đảm để thay đổi nó!”',
+      '“Những kẻ phá luật là rác rưởi, nhưng những kẻ bỏ rơi đồng đội còn tệ hơn cả rác rưởi.”',
+      '“Tôi sẽ trở thành Hokage, một vị Hokage vĩ đại hơn bất kỳ ai trong lịch sử!”',
+      '“Không có lối tắt nào dẫn đến ước mơ cả. Chỉ có nỗ lực và tin tưởng vào chính mình.”'
+    ];
+    let quoteIndex = 0;
+    let typeTimer = null;
+    const quoteEl = document.getElementById('quote-text');
+    const nextQuoteBtn = document.getElementById('next-quote-btn');
+
+    function typeQuote(text) {
+      if (typeTimer) clearInterval(typeTimer);
+      quoteEl.textContent = '';
+      let i = 0;
+      typeTimer = setInterval(() => {
+        quoteEl.textContent += text.charAt(i);
+        i++;
+        if (i >= text.length) clearInterval(typeTimer);
+      }, 28);
+    }
+
+    nextQuoteBtn.addEventListener('click', () => {
+      quoteIndex = (quoteIndex + 1) % QUOTES.length;
+      typeQuote(QUOTES[quoteIndex]);
+    });
+
+    // ====== 6. Canvas hạt Chakra nền thích ứng màu theo chế độ ======
+    const canvas = document.getElementById('chakra-canvas');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+
+    function getParticleRGB() {
+      return getComputedStyle(document.body).getPropertyValue('--particle-rgb').trim() || '0, 210, 255';
+    }
+
+    class ChakraParticle {
+      constructor() {
+        this.reset(true);
+      }
+      reset(randomY = false) {
+        this.x = Math.random() * canvas.width;
+        this.y = randomY ? Math.random() * canvas.height : canvas.height + 20;
+        this.size = Math.random() * 2.8 + 1;
+        this.speedY = Math.random() * 1.4 + 0.4;
+        this.speedX = (Math.random() - 0.5) * 0.6;
+        this.alpha = Math.random() * 0.65 + 0.2;
+      }
+      update() {
+        const boost = 1 + (chakra / 100) * 1.8;
+        this.y -= this.speedY * boost;
+        this.x += this.speedX;
+        if (this.y < -20 || this.x < -20 || this.x > canvas.width + 20) {
+          this.reset(false);
+        }
+      }
+      draw(rgb) {
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${rgb}, ${this.alpha})`;
+        ctx.fill();
+      }
+    }
+
+    function initParticles() {
+      particles = [];
+      const count = window.innerWidth < 640 ? 40 : 75;
+      for (let i = 0; i < count; i++) {
+        particles.push(new ChakraParticle());
+      }
+    }
+
+    function animate() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const rgb = getParticleRGB();
+      for (let i = 0; i < particles.length; i++) {
+        particles[i].update();
+        particles[i].draw(rgb);
+      }
+      requestAnimationFrame(animate);
+    }
+
+    window.addEventListener('resize', () => {
+      resizeCanvas();
+      initParticles();
+    });
+
+    window.onload = function () {
+      resizeCanvas();
+      initParticles();
+      animate();
+    };
+  </script>
+</body>
+</html>
+``````html
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Naruto Uzumaki | Hokage Đệ Thất - Interactive Showcase</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    /* Mặc định: Normal Mode (Cam - Xanh dương Chakra) */
+    :root {
+      --primary: #ff6b00;
+      --primary-glow: rgba(255, 107, 0, 0.65);
+      --accent: #00d2ff;
+      --accent-glow: rgba(0, 210, 255, 0.65);
+      --bg: #0b0d14;
+      --bg-secondary: #121622;
+      --card: rgba(20, 24, 38, 0.88);
+      --border: rgba(255, 255, 255, 0.12);
+      --text: #f5f7ff;
+      --muted: #aeb6cf;
+      --particle-rgb: 0, 210, 255;
+    }
+
+    /* Sage Mode (Cam rực - Vàng mắt cóc) */
+    body.mode-sage {
+      --primary: #ff7b00;
+      --primary-glow: rgba(255, 123, 0, 0.8);
+      --accent: #ffd000;
+      --accent-glow: rgba(255, 208, 0, 0.78);
+      --bg: #140f06;
+      --bg-secondary: #1f1708;
+      --card: rgba(34, 24, 10, 0.9);
+      --border: rgba(255, 208, 0, 0.28);
+      --particle-rgb: 255, 208, 0;
+    }
+
+    /* Kurama Mode KCM (Vàng kim - Đỏ cam rực lửa) */
+    body.mode-kurama {
+      --primary: #ffae00;
+      --primary-glow: rgba(255, 174, 0, 0.9);
+      --accent: #ff3c00;
+      --accent-glow: rgba(255, 60, 0, 0.85);
+      --bg: #190903;
+      --bg-secondary: #281005;
+      --card: rgba(44, 17, 6, 0.9);
+      --border: rgba(255, 174, 0, 0.35);
+      --particle-rgb: 255, 160, 0;
+    }
+
+    /* Baryon Mode (Đỏ thẫm - Đen vũ trụ) */
+    body.mode-baryon {
+      --primary: #ff1e42;
+      --primary-glow: rgba(255, 30, 66, 0.95);
+      --accent: #ff6a00;
+      --accent-glow: rgba(255, 106, 0, 0.9);
+      --bg: #0d0205;
+      --bg-secondary: #1a0309;
+      --card: rgba(30, 5, 12, 0.92);
+      --border: rgba(255, 30, 66, 0.42);
+      --particle-rgb: 255, 30, 66;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background: radial-gradient(circle at 50% 10%, var(--bg-secondary), var(--bg) 65%);
+      color: var(--text);
+      overflow-x: hidden;
+      min-height: 100vh;
+      transition: background 0.6s ease, color 0.4s ease;
+    }
+
+    /* Rung nhẹ năng lượng khi ở Baryon Mode */
+    body.mode-baryon .energy-aura {
+      animation: baryonPulse 2.4s ease-in-out infinite alternate;
+    }
+
+    @keyframes baryonPulse {
+      0% { filter: drop-shadow(0 0 12px var(--primary-glow)); }
+      100% { filter: drop-shadow(0 0 34px var(--primary-glow)); }
+    }
+
+    /* Canvas hạt Chakra nền */
+    #chakra-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* Lớp hiệu ứng bùng nổ / phân thân toàn màn hình */
+    #fx-layer {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 50;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    /* Thanh điều hướng kính mờ */
+    .glass-header {
+      backdrop-filter: blur(14px);
+      background: rgba(11, 13, 20, 0.78);
+      border-bottom: 1px solid var(--border);
+      transition: border-color 0.5s ease, background 0.5s ease;
+    }
+
+    .brand-logo {
+      color: var(--primary);
+      text-shadow: 0 0 14px var(--primary-glow);
+      transition: color 0.4s ease, text-shadow 0.4s ease;
+    }
+
+    .glow-text {
+      color: var(--primary);
+      text-shadow: 0 0 22px var(--primary-glow);
+      transition: color 0.4s ease, text-shadow 0.4s ease;
+    }
+
+    .accent-text {
+      color: var(--accent);
+      text-shadow: 0 0 18px var(--accent-glow);
+      transition: color 0.4s ease, text-shadow 0.4s ease;
+    }
+
+    /* Nút chọn chế độ sức mạnh */
+    .mode-pill {
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--muted);
+      transition: all 0.28s ease;
+    }
+
+    .mode-pill:hover {
+      color: #fff;
+      border-color: var(--primary);
+      transform: translateY(-2px);
+    }
+
+    .mode-pill.active {
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: #ffffff;
+      border-color: transparent;
+      box-shadow: 0 0 20px var(--primary-glow);
+      font-weight: 800;
+    }
+
+    /* Quả cầu Rasengan tương tác */
+    .rasengan-wrap {
+      position: relative;
+      width: 190px;
+      height: 190px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+      transition: transform 0.2s ease;
+    }
+
+    .rasengan-wrap:active {
+      transform: scale(0.95);
+    }
+
+    .rasengan-core {
+      width: 82px;
+      height: 82px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #ffffff 14%, var(--accent) 55%, var(--primary) 88%, transparent 100%);
+      box-shadow: 0 0 42px var(--accent-glow), 0 0 85px var(--primary-glow);
+      animation: corePulse 1.5s ease-in-out infinite alternate;
+      transition: transform 0.2s ease, box-shadow 0.3s ease;
+    }
+
+    .rasengan-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 3px solid transparent;
+      border-top-color: var(--accent);
+      border-right-color: var(--primary);
+      animation: spin var(--spin-speed, 1.8s) linear infinite;
+    }
+
+    .rasengan-ring.ring2 {
+      inset: 16px;
+      border-top-color: #ffffff;
+      border-left-color: var(--accent);
+      border-right-color: transparent;
+      animation: spinReverse calc(var(--spin-speed, 1.8s) * 0.72) linear infinite;
+    }
+
+    .rasengan-ring.ring3 {
+      inset: 32px;
+      border-bottom-color: var(--primary);
+      border-left-color: rgba(255, 255, 255, 0.85);
+      animation: spin calc(var(--spin-speed, 1.8s) * 1.15) linear infinite;
+    }
+
+    @keyframes spin {
+      100% { transform: rotate(360deg); }
+    }
+
+    @keyframes spinReverse {
+      100% { transform: rotate(-360deg); }
+    }
+
+    @keyframes corePulse {
+      0% { transform: scale(0.92); }
+      100% { transform: scale(1.1); }
+    }
+
+    /* Thanh Chakra Progress */
+    .chakra-bar-bg {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border);
+    }
+
+    .chakra-bar-fill {
+      background: linear-gradient(90deg, var(--primary), var(--accent));
+      box-shadow: 0 0 18px var(--primary-glow);
+      transition: width 0.22s ease, background 0.4s ease;
+    }
+
+    /* Card hiển thị rõ ràng mặc định */
+    .naruto-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(10px);
+      transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease, background 0.4s ease;
+    }
+
+    .naruto-card:hover {
+      transform: translateY(-6px);
+      border-color: var(--primary);
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.48), 0 0 22px var(--primary-glow);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: #fff;
+      box-shadow: 0 0 20px var(--primary-glow);
+      transition: transform 0.22s ease, box-shadow 0.22s ease;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 32px var(--primary-glow);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.96);
+    }
+
+    .btn-outline {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      color: var(--text);
+      transition: all 0.22s ease;
+    }
+
+    .btn-outline:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      transform: translateY(-2px);
+    }
+
+    /* Thanh chỉ số sức mạnh */
+    .stat-fill {
+      background: linear-gradient(90deg, var(--primary), var(--accent));
+      box-shadow: 0 0 14px var(--primary-glow);
+      transition: width 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Timeline Hành trình */
+    .timeline-line {
+      background: linear-gradient(180deg, var(--primary), var(--accent));
+      box-shadow: 0 0 14px var(--primary-glow);
+    }
+
+    .timeline-dot {
+      background: var(--primary);
+      box-shadow: 0 0 16px var(--primary-glow);
+      border: 3px solid var(--bg);
+      transition: transform 0.3s ease, background 0.4s ease;
+    }
+
+    .timeline-item:hover .timeline-dot {
+      transform: scale(1.3);
+      background: var(--accent);
+    }
+
+    /* Hiệu ứng sóng xung kích (Shockwave) */
+    .shockwave {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 5px solid var(--accent);
+      box-shadow: 0 0 40px var(--accent-glow), inset 0 0 40px var(--primary-glow);
+      transform: translate(-50%, -50%) scale(1);
+      animation: waveExpand 0.9s ease-out forwards;
+    }
+
+    @keyframes waveExpand {
+      0% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+      100% { transform: translate(-50%, -50%) scale(36); opacity: 0; }
+    }
+
+    /* Chữ bùng nổ chiêu thức */
+    .jutsu-banner {
+      position: fixed;
+      top: 42%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: clamp(1.8rem, 6vw, 4rem);
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      color: #ffffff;
+      text-shadow: 0 0 25px var(--primary), 0 0 55px var(--accent);
+      white-space: nowrap;
+      animation: bannerPop 1.3s ease-out forwards;
+    }
+
+    @keyframes bannerPop {
+      0% { transform: translate(-50%, -30%) scale(0.5); opacity: 0; }
+      25% { transform: translate(-50%, -50%) scale(1.1); opacity: 1; }
+      75% { transform: translate(-50%, -55%) scale(1); opacity: 1; }
+      100% { transform: translate(-50%, -75%) scale(1.2); opacity: 0; }
+    }
+
+    /* Phân thân bay khắp màn hình */
+    .clone-badge {
+      position: fixed;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.85rem;
+      color: #fff;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      box-shadow: 0 0 20px var(--primary-glow);
+      animation: cloneFly 1.5s ease-out forwards;
+    }
+
+    @keyframes cloneFly {
+      0% { transform: scale(0.3) rotate(-10deg); opacity: 0; }
+      20% { transform: scale(1.08) rotate(4deg); opacity: 1; }
+      80% { transform: scale(1) rotate(-3deg) translateY(-28px); opacity: 1; }
+      100% { transform: scale(0.6) translateY(-60px); opacity: 0; }
+    }
+
+    /* Rung màn hình nhẹ khi bùng nổ 100% */
+    .screen-shake {
+      animation: shake 0.45s cubic-bezier(.36,.07,.19,.97) both;
+    }
+
+    @keyframes shake {
+      10%, 90% { transform: translate3d(-3px, 0, 0); }
+      20%, 80% { transform: translate3d(5px, 2px, 0); }
+      30%, 50%, 70% { transform: translate3d(-6px, -2px, 0); }
+      40%, 60% { transform: translate3d(6px, 1px, 0); }
+    }
+
+    /* Hiệu ứng chi tiết thẻ Nhẫn thuật mở rộng */
+    .jutsu-detail {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.35s ease, margin-top 0.35s ease;
+    }
+
+    .naruto-card.expanded .jutsu-detail {
+      max-height: 160px;
+      margin-top: 12px;
+    }
+
+    /* Con trỏ gõ chữ Quote */
+    .typing-cursor::after {
+      content: '|';
+      color: var(--primary);
+      animation: blink 0.8s infinite;
+      margin-left: 2px;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Nền hạt Chakra Canvas -->
+  <canvas id="chakra-canvas"></canvas>
+
+  <!-- Lớp hiệu ứng tương tác (Shockwave, Phân thân, Banner) -->
+  <div id="fx-layer"></div>
+
+  <!-- Thanh điều hướng -->
+  <header class="glass-header sticky top-0 z-30 w-full">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <a href="#top" class="brand-logo text-base sm:text-xl font-black tracking-wider">
+        KONOHA // NARUTO
+      </a>
+      <nav class="flex items-center gap-3 sm:gap-6 text-xs sm:text-sm font-semibold">
+        <a href="#rasengan-game" class="hover:text-orange-400 transition-colors">Tụ Chakra</a>
+        <a href="#stats" class="hover:text-orange-400 transition-colors">Chỉ số</a>
+        <a href="#timeline" class="hover:text-orange-400 transition-colors hidden sm:inline">Hành trình</a>
+        <a href="#jutsu" class="hover:text-orange-400 transition-colors">Nhẫn thuật</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top" class="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 pb-16">
+    <!-- 1. Transformation Switcher + Hero + Mini-game Tụ Chakra Rasengan -->
+    <section id="rasengan-game" class="py-10 sm:py-14 flex flex-col items-center text-center">
+      <!-- Bộ chuyển đổi 4 chế độ sức mạnh -->
+      <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-3 mb-8 p-2 rounded-2xl naruto-card">
+        <button type="button" class="mode-pill active px-3.5 sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-bold cursor-pointer" data-mode="normal">
+          🍥 Normal Mode
+        </button>
+        <button type="button" class="mode-pill px-3.5 sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-bold cursor-pointer" data-mode="sage">
+          🐸 Sage Mode
+        </button>
+        <button type="button" class="mode-pill px-3.5 sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-bold cursor-pointer" data-mode="kurama">
+          🦊 Kurama Mode
+        </button>
+        <button type="button" class="mode-pill px-3.5 sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-bold cursor-pointer" data-mode="baryon">
+          ☀️ Baryon Mode
+        </button>
+      </div>
+
+      <span id="mode-badge" class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold mb-4 naruto-card accent-text">
+        Làng Lá • Hokage Đệ Thất
+      </span>
+
+      <h1 class="text-4xl sm:text-6xl md:text-7xl font-black tracking-tight leading-tight mb-4 energy-aura">
+        UZUMAKI <span class="glow-text">NARUTO</span>
+      </h1>
+
+      <p id="mode-desc" class="max-w-2xl text-sm sm:text-lg mb-8 leading-relaxed" style="color: var(--muted);">
+        Trạng thái cân bằng với chakra hệ Phong và tinh thần không bao giờ bỏ cuộc của Nhẫn Giả số 1 Làng Lá.
+      </p>
+
+      <!-- Quả cầu Rasengan tương tác -->
+      <div class="relative flex flex-col items-center mb-6">
+        <div
+          id="rasengan-btn"
+          class="rasengan-wrap"
+          role="button"
+          tabindex="0"
+          aria-label="Chạm hoặc bấm giữ quả cầu Rasengan để tụ Chakra"
+        >
+          <div class="rasengan-ring"></div>
+          <div class="rasengan-ring ring2"></div>
+          <div class="rasengan-ring ring3"></div>
+          <div id="rasengan-core" class="rasengan-core"></div>
+        </div>
+
+        <div class="mt-4 text-xs sm:text-sm font-semibold" style="color: var(--muted);">
+          👆 <strong class="text-white">Chạm liên tục hoặc Bấm giữ</strong> Rasengan để tụ Chakra lên 100%!
+        </div>
+      </div>
+
+      <!-- Thanh năng lượng Chakra (0% -> 100%) -->
+      <div class="w-full max-w-md mb-6">
+        <div class="flex justify-between items-center text-xs sm:text-sm font-bold mb-2">
+          <span class="accent-text">Mức tụ Chakra</span>
+          <span id="chakra-percent" class="glow-text">0%</span>
+        </div>
+        <div class="chakra-bar-bg w-full h-4 rounded-full overflow-hidden p-0.5">
+          <div id="chakra-fill" class="chakra-bar-fill h-full rounded-full" style="width: 0%;"></div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-center gap-3">
+        <button id="charge-boost-btn" type="button" class="btn-primary px-6 py-3 rounded-xl font-bold text-sm sm:text-base cursor-pointer">
+          ⚡ Tụ nhanh (+25% Chakra)
+        </button>
+        <a href="#jutsu" class="btn-outline px-6 py-3 rounded-xl font-bold text-sm sm:text-base">
+          📜 Xem Nhẫn Thuật
+        </a>
+      </div>
+    </section>
+
+    <!-- 2. Bảng chỉ số sức mạnh (Animated Power Stats) -->
+    <section id="stats" class="py-12 sm:py-16">
+      <div class="text-center mb-10">
+        <h2 class="text-2xl sm:text-4xl font-extrabold mb-2">
+          Chỉ số <span class="glow-text">Sức mạnh</span>
+        </h2>
+        <p class="text-sm sm:text-base" style="color: var(--muted);">
+          Tự động cập nhật theo chế độ biến hình đang kích hoạt
+        </p>
+      </div>
+
+      <div class="naruto-card rounded-3xl p-6 sm:p-8 max-w-3xl mx-auto space-y-5">
+        <div>
+          <div class="flex justify-between text-sm font-bold mb-1.5">
+            <span>🌀 Nhẫn thuật (Ninjutsu)</span>
+            <span id="stat-val-ninjutsu" class="glow-text">88 / 100</span>
+          </div>
+          <div class="chakra-bar-bg h-3 rounded-full overflow-hidden">
+            <div id="stat-bar-ninjutsu" class="stat-fill h-full rounded-full" style="width: 88%;"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex justify-between text-sm font-bold mb-1.5">
+            <span>🥊 Thể thuật (Taijutsu)</span>
+            <span id="stat-val-taijutsu" class="glow-text">80 / 100</span>
+          </div>
+          <div class="chakra-bar-bg h-3 rounded-full overflow-hidden">
+            <div id="stat-bar-taijutsu" class="stat-fill h-full rounded-full" style="width: 80%;"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex justify-between text-sm font-bold mb-1.5">
+            <span>⚡ Tốc độ (Speed)</span>
+            <span id="stat-val-speed" class="glow-text">82 / 100</span>
+          </div>
+          <div class="chakra-bar-bg h-3 rounded-full overflow-hidden">
+            <div id="stat-bar-speed" class="stat-fill h-full rounded-full" style="width: 82%;"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex justify-between text-sm font-bold mb-1.5">
+            <span>🔥 Lượng Chakra (Chakra Reserve)</span>
+            <span id="stat-val-chakra" class="glow-text">95 / 100</span>
+          </div>
+          <div class="chakra-bar-bg h-3 rounded-full overflow-hidden">
+            <div id="stat-bar-chakra" class="stat-fill h-full rounded-full" style="width: 95%;"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex justify-between text-sm font-bold mb-1.5">
+            <span>🛡️ Sức bền (Stamina)</span>
+            <span id="stat-val-stamina" class="glow-text">92 / 100</span>
+          </div>
+          <div class="chakra-bar-bg h-3 rounded-full overflow-hidden">
+            <div id="stat-bar-stamina" class="stat-fill h-full rounded-full" style="width: 92%;"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Thanh thời gian Hành trình (Interactive Timeline) -->
+    <section id="timeline" class="py-12 sm:py-16">
+      <div class="text-center mb-12">
+        <h2 class="text-2xl sm:text-4xl font-extrabold mb-2">
+          Hành trình <span class="glow-text">Huyền thoại</span>
+        </h2>
+        <p class="text-sm sm:text-base" style="color: var(--muted);">
+          4 cột mốc làm nên vị Hokage Đệ Thất vĩ đại của Làng Lá
+        </p>
+      </div>
+
+      <div class="relative max-w-4xl mx-auto pl-7 sm:pl-10 space-y-6">
+        <div class="timeline-line absolute left-2.5 sm:left-3.5 top-2 bottom-2 w-1 rounded-full"></div>
+
+        <article class="timeline-item relative naruto-card rounded-2xl p-5 sm:p-6">
+          <span class="timeline-dot absolute -left-[29px] sm:-left-[35px] top-7 w-4 h-4 rounded-full"></span>
+          <div class="text-xs font-extrabold uppercase tracking-wider accent-text mb-1">Cột mốc 01 • Tuổi thơ</div>
+          <h3 class="text-lg sm:text-xl font-bold mb-1">Đứa trẻ bị cả làng xa lánh</h3>
+          <p class="text-sm leading-relaxed" style="color: var(--muted);">
+            Mang trong mình Cửu Vĩ Hồ Ly nhưng chưa bao giờ khuất phục. Naruto chọn cách nỗ lực không ngừng để được mọi người công nhận.
+          </p>
+        </article>
+
+        <article class="timeline-item relative naruto-card rounded-2xl p-5 sm:p-6">
+          <span class="timeline-dot absolute -left-[29px] sm:-left-[35px] top-7 w-4 h-4 rounded-full"></span>
+          <div class="text-xs font-extrabold uppercase tracking-wider accent-text mb-1">Cột mốc 02 • Bước ngoặt</div>
+          <h3 class="text-lg sm:text-xl font-bold mb-1">Trận chiến sinh tử với Pain</h3>
+          <p class="text-sm leading-relaxed" style="color: var(--muted);">
+            Làm chủ Hiền Nhân Thuật (Sage Mode) và quay về giải cứu Làng Lá, trở thành người hùng được cả ngôi làng reo hò tôn vinh.
+          </p>
+        </article>
+
+        <article class="timeline-item relative naruto-card rounded-2xl p-5 sm:p-6">
+          <span class="timeline-dot absolute -left-[29px] sm:-left-[35px] top-7 w-4 h-4 rounded-full"></span>
+          <div class="text-xs font-extrabold uppercase tracking-wider accent-text mb-1">Cột mốc 03 • Đỉnh cao</div>
+          <h3 class="text-lg sm:text-xl font-bold mb-1">Đại chiến Nhẫn giả lần thứ 4</h3>
+          <p class="text-sm leading-relaxed" style="color: var(--muted);">
+            Hòa giải cùng Kurama, kề vai sát cánh bên Sasuke và liên minh Nhẫn Giả đánh bại Madara và Kaguya, bảo vệ toàn nhân loại.
+          </p>
+        </article>
+
+        <article class="timeline-item relative naruto-card rounded-2xl p-5 sm:p-6">
+          <span class="timeline-dot absolute -left-[29px] sm:-left-[35px] top-7 w-4 h-4 rounded-full"></span>
+          <div class="text-xs font-extrabold uppercase tracking-wider accent-text mb-1">Cột mốc 04 • Hiện tại</div>
+          <h3 class="text-lg sm:text-xl font-bold mb-1">Hokage Đệ Thất</h3>
+          <p class="text-sm leading-relaxed" style="color: var(--muted);">
+            Thực hiện trọn vẹn ước mơ từ thuở nhỏ, dẫn dắt Làng Lá bước vào kỷ nguyên hòa bình và bảo vệ thế hệ nhẫn giả tiếp theo.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <!-- 4. Khu vực Nhẫn thuật & Ấn Chú (Interactive Jutsu Cards) -->
+    <section id="jutsu" class="py-12 sm:py-16">
+      <div class="text-center mb-10">
+        <h2 class="text-2xl sm:text-4xl font-extrabold mb-2">
+          Nhẫn thuật <span class="glow-text">&amp; Ấn Chú</span>
+        </h2>
+        <p class="text-sm sm:text-base" style="color: var(--muted);">
+          Bấm vào thẻ để xem chi tiết hoặc nhấn <strong class="text-white">Thi triển</strong> để xem hiệu ứng ngay trên màn hình!
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <!-- Ảnh Phân Thân -->
+        <article class="naruto-card jutsu-card rounded-2xl p-6 cursor-pointer">
+          <div class="flex items-start justify-between gap-4">
+            <div>
+              <div class="text-3xl mb-2">👥</div>
+              <h3 class="text-xl font-bold glow-text">Ảnh Phân Thân Chi Thuật</h3>
+              <p class="text-xs accent-text font-semibold mt-0.5">Kage Bunshin no Jutsu • Cấp B</p>
+            </div>
+            <button type="button" class="cast-btn btn-primary px-4 py-2 rounded-xl text-xs sm:text-sm font-bold shrink-0 cursor-pointer" data-jutsu="clone">
+              Thi triển
+            </button>
+          </div>
+          <div class="jutsu-detail text-sm leading-relaxed" style="color: var(--muted);">
+            Phân chia chakra đều để tạo ra hàng chục đến hàng nghìn phân thân có thực thể. Là chiêu thức tủ giúp Naruto áp đảo quân số và sáng tạo chiến thuật bất ngờ.
+          </div>
+        </article>
+
+        <!-- Rasengan -->
+        <article class="naruto-card jutsu-card rounded-2xl p-6 cursor-pointer">
+          <div class="flex items-start justify-between gap-4">
+            <div>
+              <div class="text-3xl mb-2">🌀</div>
+              <h3 class="text-xl font-bold glow-text">Rasengan (Loa Toàn Hoàn)</h3>
+              <p class="text-xs accent-text font-semibold mt-0.5">Nhẫn thuật cấp A • Không cần kết ấn</p>
+            </div>
+            <button type="button" class="cast-btn btn-primary px-4 py-2 rounded-xl text-xs sm:text-sm font-bold shrink-0 cursor-pointer" data-jutsu="rasengan">
+              Thi triển
+            </button>
+          </div>
+          <div class="jutsu-detail text-sm leading-relaxed" style="color: var(--muted);">
+            Quả cầu chakra xoay xoắn với mật độ năng lượng cực cao do Hokage Đệ Tứ Minato sáng tạo và được Jiraiya truyền dạy lại cho Naruto.
+          </div>
+        </article>
+
+        <!-- Phong Độn: Rasenshuriken -->
+        <article class="naruto-card jutsu-card rounded-2xl p-6 cursor-pointer">
+          <div class="flex items-start justify-between gap-4">
+            <div>
+              <div class="text-3xl mb-2">🌪️</div>
+              <h3 class="text-xl font-bold glow-text">Phong Độn: Rasenshuriken</h3>
+              <p class="text-xs accent-text font-semibold mt-0.5">Nhẫn thuật cấp S • Tuyệt kỹ hệ Phong</p>
+            </div>
+            <button type="button" class="cast-btn btn-primary px-4 py-2 rounded-xl text-xs sm:text-sm font-bold shrink-0 cursor-pointer" data-jutsu="shuriken">
+              Thi triển
+            </button>
+          </div>
+          <div class="jutsu-detail text-sm leading-relaxed" style="color: var(--muted);">
+            Hợp nhất chakra hệ Phong vào Rasengan tạo thành phi tiêu gió khổng lồ với hàng triệu lưỡi gió vi mô tấn công trực tiếp vào mạng lưới chakra.
+          </div>
+        </article>
+
+        <!-- Thông Linh Thuật: Gamabunta -->
+        <article class="naruto-card jutsu-card rounded-2xl p-6 cursor-pointer">
+          <div class="flex items-start justify-between gap-4">
+            <div>
+              <div class="text-3xl mb-2">🐸</div>
+              <h3 class="text-xl font-bold glow-text">Thông Linh Thuật: Gamabunta</h3>
+              <p class="text-xs accent-text font-semibold mt-0.5">Kuchiyose no Jutsu • Núi Myoboku</p>
+            </div>
+            <button type="button" class="cast-btn btn-primary px-4 py-2 rounded-xl text-xs sm:text-sm font-bold shrink-0 cursor-pointer" data-jutsu="summon">
+              Thi triển
+            </button>
+          </div>
+          <div class="jutsu-detail text-sm leading-relaxed" style="color: var(--muted);">
+            Triệu hồi Cóc Đại Ca Gamabunta khổng lồ từ Núi Myoboku với thanh đoản đao uy lực, đồng hành cùng Naruto trong nhiều trận đánh kinh điển.
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- 5. Trích dẫn ngẫu nhiên (Quote Generator) -->
+    <section id="quote" class="py-12 sm:py-16">
+      <div class="naruto-card rounded-3xl p-8 sm:p-12 text-center max-w-4xl mx-auto">
+        <div class="text-xs uppercase tracking-widest font-extrabold accent-text mb-4">
+          Lời nói huyền thoại • Nhẫn đạo của tôi
+        </div>
+        <p id="quote-text" class="typing-cursor text-lg sm:text-2xl md:text-3xl font-bold italic leading-snug min-h-[4.5rem] flex items-center justify-center mb-4">
+          “Tôi không bao giờ nuốt lời... đó chính là nhẫn đạo của tôi!”
+        </p>
+        <div class="font-bold glow-text mb-7">— Uzumaki Naruto —</div>
+        <button id="next-quote-btn" type="button" class="btn-outline px-6 py-3 rounded-xl font-bold text-sm cursor-pointer">
+          🎲 Đổi câu nói khác
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="relative z-10 text-center py-8 px-4 text-xs sm:text-sm" style="border-top: 1px solid var(--border); color: var(--muted);">
+    Naruto Uzumaki Interactive Showcase • Thiết kế thuần HTML/CSS/JS trong 1 file duy nhất
+  </footer>
+
+  <script>
+    // ====== 1. Dữ liệu 4 chế độ sức mạnh ======
+    const MODES = {
+      normal: {
+        className: '',
+        badge: 'Làng Lá • Hokage Đệ Thất',
+        desc: 'Trạng thái cân bằng với chakra hệ Phong và tinh thần không bao giờ bỏ cuộc của Nhẫn Giả số 1 Làng Lá.',
+        stats: { ninjutsu: 88, taijutsu: 80, speed: 82, chakra: 95, stamina: 92 },
+        burstText: 'RASENGAN!'
+      },
+      sage: {
+        className: 'mode-sage',
+        badge: '🐸 Núi Myoboku • Hiền Nhân Thuật',
+        desc: 'Hấp thụ năng lượng tự nhiên giúp gia tăng cảm nhận, phản xạ siêu phàm và uy lực cú đấm vượt giới hạn.',
+        stats: { ninjutsu: 94, taijutsu: 95, speed: 90, chakra: 96, stamina: 95 },
+        burstText: 'HIỀN NHÂN RASENSHURIKEN!'
+      },
+      kurama: {
+        className: 'mode-kurama',
+        badge: '🦊 Cửu Vĩ KCM • Kurama Mode',
+        desc: 'Đồng điệu hoàn toàn cùng Kurama, bao phủ cơ thể bằng lớp áo chakra vàng cam rực rỡ với tốc độ tia chớp.',
+        stats: { ninjutsu: 98, taijutsu: 94, speed: 99, chakra: 100, stamina: 99 },
+        burstText: 'VĨ THÚ RASENSHURIKEN!'
+      },
+      baryon: {
+        className: 'mode-baryon',
+        badge: '☀️ Dạng Tối Thượng • Baryon Mode',
+        desc: 'Hợp nhất chakra tạo ra nguồn năng lượng mới mang sức mạnh áp đảo cả những đối thủ thần thánh nhất.',
+        stats: { ninjutsu: 100, taijutsu: 100, speed: 100, chakra: 92, stamina: 88 },
+        burstText: 'BARYON OVERDRIVE!'
+      }
+    };
+
+    let currentMode = 'normal';
+    const modePills = document.querySelectorAll('.mode-pill');
+    const modeBadge = document.getElementById('mode-badge');
+    const modeDesc = document.getElementById('mode-desc');
+
+    function setMode(modeKey) {
+      const cfg = MODES[modeKey];
+      if (!cfg) return;
+      currentMode = modeKey;
+
+      // Đổi class trên body
+      document.body.classList.remove('mode-sage', 'mode-kurama', 'mode-baryon');
+      if (cfg.className) document.body.classList.add(cfg.className);
+
+      // Cập nhật active nút
+      modePills.forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.mode === modeKey);
+      });
+
+      // Cập nhật badge và mô tả
+      modeBadge.textContent = cfg.badge;
+      modeDesc.textContent = cfg.desc;
+
+      // Cập nhật bảng chỉ số sức mạnh
+      Object.entries(cfg.stats).forEach(([key, val]) => {
+        const bar = document.getElementById(`stat-bar-${key}`);
+        const text = document.getElementById(`stat-val-${key}`);
+        if (bar) bar.style.width = `${val}%`;
+        if (text) text.textContent = `${val} / 100`;
+      });
+
+      // Hiệu ứng bùng nhẹ khi biến hình
+      triggerShockwave();
+    }
+
+    modePills.forEach(btn => {
+      btn.addEventListener('click', () => setMode(btn.dataset.mode));
+    });
+
+    // ====== 2. Mini-game Tụ Chakra Rasengan (0% -> 100%) ======
+    let chakra = 0;
+    let holdTimer = null;
+    const rasenganBtn = document.getElementById('rasengan-btn');
+    const rasenganCore = document.getElementById('rasengan-core');
+    const chakraFill = document.getElementById('chakra-fill');
+    const chakraPercent = document.getElementById('chakra-percent');
+    const chargeBoostBtn = document.getElementById('charge-boost-btn');
+    const fxLayer = document.getElementById('fx-layer');
+
+    function updateChakraUI() {
+      const clamped = Math.max(0, Math.min(100, Math.round(chakra)));
+      chakraFill.style.width = `${clamped}%`;
+      chakraPercent.textContent = `${clamped}%`;
+
+      // Tốc độ xoay nhanh dần theo % chakra
+      const speed = Math.max(0.28, 1.8 - (clamped / 100) * 1.45);
+      rasenganBtn.style.setProperty('--spin-speed', `${speed.toFixed(2)}s`);
+      rasenganCore.style.transform = `scale(${1 + (clamped / 100) * 0.25})`;
+    }
+
+    function addChakra(amount) {
+      chakra += amount;
+      if (chakra >= 100) {
+        chakra = 100;
+        updateChakraUI();
+        unleashRasenshuriken();
+        setTimeout(() => {
+          chakra = 0;
+          updateChakraUI();
+        }, 600);
+      } else {
+        updateChakraUI();
+      }
+    }
+
+    function unleashRasenshuriken() {
+      const text = MODES[currentMode].burstText || 'RASENSHURIKEN!';
+      triggerShockwave();
+      showJutsuBanner(text);
+
+      document.body.classList.remove('screen-shake');
+      void document.body.offsetWidth; // Reflow để chạy lại animation
+      document.body.classList.add('screen-shake');
+      setTimeout(() => document.body.classList.remove('screen-shake'), 500);
+    }
+
+    // Chạm / click
+    rasenganBtn.addEventListener('click', () => addChakra(15));
+    chargeBoostBtn.addEventListener('click', () => addChakra(25));
+
+    // Bấm giữ để tụ liên tục
+    function startHold() {
+      if (holdTimer) clearInterval(holdTimer);
+      holdTimer = setInterval(() => addChakra(6), 90);
+    }
+    function stopHold() {
+      if (holdTimer) {
+        clearInterval(holdTimer);
+        holdTimer = null;
+      }
+    }
+
+    rasenganBtn.addEventListener('mousedown', startHold);
+    rasenganBtn.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      startHold();
+    }, { passive: false });
+    window.addEventListener('mouseup', stopHold);
+    window.addEventListener('touchend', stopHold);
+
+    // Giảm nhẹ chakra nếu người dùng ngừng tụ
+    setInterval(() => {
+      if (!holdTimer && chakra > 0 && chakra < 100) {
+        chakra = Math.max(0, chakra - 1.2);
+        updateChakraUI();
+      }
+    }, 250);
+
+    // ====== 3. Hiệu ứng FX toàn màn hình ======
+    function triggerShockwave() {
+      const wave = document.createElement('div');
+      wave.className = 'shockwave';
+      fxLayer.appendChild(wave);
+      setTimeout(() => wave.remove(), 950);
+    }
+
+    function showJutsuBanner(label) {
+      const banner = document.createElement('div');
+      banner.className = 'jutsu-banner';
+      banner.textContent = label;
+      fxLayer.appendChild(banner);
+      setTimeout(() => banner.remove(), 1350);
+    }
+
+    function spawnClones() {
+      const labels = ['👥 Phân thân #1', '👥 Phân thân #2', '👥 Phân thân #3', '👥 Phân thân #4', '👥 Phân thân #5', '🍥 ĐÂY NÀY!', '👥 Phân thân #6', '👥 Phân thân #7'];
+      labels.forEach((txt, idx) => {
+        setTimeout(() => {
+          const el = document.createElement('div');
+          el.className = 'clone-badge';
+          el.textContent = txt;
+          el.style.left = `${12 + Math.random() * 68}%`;
+          el.style.top = `${18 + Math.random() * 62}%`;
+          fxLayer.appendChild(el);
+          setTimeout(() => el.remove(), 1550);
+        }, idx * 80);
+      });
+    }
+
+    // ====== 4. Thẻ Nhẫn thuật mở rộng + nút Thi triển ======
+    document.querySelectorAll('.jutsu-card').forEach(card => {
+      card.addEventListener('click', (e) => {
+        if (e.target.closest('.cast-btn')) return;
+        card.classList.toggle('expanded');
+      });
+    });
+
+    document.querySelectorAll('.cast-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const type = btn.dataset.jutsu;
+        if (type === 'clone') {
+          showJutsuBanner('ẢNH PHÂN THÂN!');
+          spawnClones();
+        } else if (type === 'rasengan') {
+          triggerShockwave();
+          showJutsuBanner('RASENGAN!');
+        } else if (type === 'shuriken') {
+          unleashRasenshuriken();
+        } else if (type === 'summon') {
+          triggerShockwave();
+          showJutsuBanner('🐸 GAMABUNTA!');
+        }
+      });
+    });
+
+    // ====== 5. Trích dẫn ngẫu nhiên (Quote Generator) với hiệu ứng gõ chữ ======
+    const QUOTES = [
+      '“Tôi không bao giờ nuốt lời... đó chính là nhẫn đạo của tôi!”',
+      '“Nếu không thích số phận của mình, đừng chấp nhận nó. Hãy có can đảm để thay đổi nó!”',
+      '“Những kẻ phá luật là rác rưởi, nhưng những kẻ bỏ rơi đồng đội còn tệ hơn cả rác rưởi.”',
+      '“Tôi sẽ trở thành Hokage, một vị Hokage vĩ đại hơn bất kỳ ai trong lịch sử!”',
+      '“Không có lối tắt nào dẫn đến ước mơ cả. Chỉ có nỗ lực và tin tưởng vào chính mình.”'
+    ];
+    let quoteIndex = 0;
+    let typeTimer = null;
+    const quoteEl = document.getElementById('quote-text');
+    const nextQuoteBtn = document.getElementById('next-quote-btn');
+
+    function typeQuote(text) {
+      if (typeTimer) clearInterval(typeTimer);
+      quoteEl.textContent = '';
+      let i = 0;
+      typeTimer = setInterval(() => {
+        quoteEl.textContent += text.charAt(i);
+        i++;
+        if (i >= text.length) clearInterval(typeTimer);
+      }, 28);
+    }
+
+    nextQuoteBtn.addEventListener('click', () => {
+      quoteIndex = (quoteIndex + 1) % QUOTES.length;
+      typeQuote(QUOTES[quoteIndex]);
+    });
+
+    // ====== 6. Canvas hạt Chakra nền thích ứng màu theo chế độ ======
+    const canvas = document.getElementById('chakra-canvas');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+
+    function getParticleRGB() {
+      return getComputedStyle(document.body).getPropertyValue('--particle-rgb').trim() || '0, 210, 255';
+    }
+
+    class ChakraParticle {
+      constructor() {
+        this.reset(true);
+      }
+      reset(randomY = false) {
+        this.x = Math.random() * canvas.width;
+        this.y = randomY ? Math.random() * canvas.height : canvas.height + 20;
+        this.size = Math.random() * 2.8 + 1;
+        this.speedY = Math.random() * 1.4 + 0.4;
+        this.speedX = (Math.random() - 0.5) * 0.6;
+        this.alpha = Math.random() * 0.65 + 0.2;
+      }
+      update() {
+        const boost = 1 + (chakra / 100) * 1.8;
+        this.y -= this.speedY * boost;
+        this.x += this.speedX;
+        if (this.y < -20 || this.x < -20 || this.x > canvas.width + 20) {
+          this.reset(false);
+        }
+      }
+      draw(rgb) {
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${rgb}, ${this.alpha})`;
+        ctx.fill();
+      }
+    }
+
+    function initParticles() {
+      particles = [];
+      const count = window.innerWidth < 640 ? 40 : 75;
+      for (let i = 0; i < count; i++) {
+        particles.push(new ChakraParticle());
+      }
+    }
+
+    function animate() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const rgb = getParticleRGB();
+      for (let i = 0; i < particles.length; i++) {
+        particles[i].update();
+        particles[i].draw(rgb);
+      }
+      requestAnimationFrame(animate);
+    }
+
+    window.addEventListener('resize', () => {
+      resizeCanvas();
+      initParticles();
+    });
+
+    window.onload = function () {
+      resizeCanvas();
+      initParticles();
+      animate();
+    };
+  </script>
+</body>
+</html>
+```
